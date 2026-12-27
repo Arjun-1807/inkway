@@ -86,13 +86,50 @@
   border-radius: 10px;
   background: rgb(12 20 48 / 0.82);
   font-variant-numeric: tabular-nums;
+  pointer-events: auto;
 }
 
 .clean .key {
   margin-bottom: 1.25rem;
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2rem;
+  color: var(--muted);
+}
+
+.units {
+  display: flex;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.units button {
+  min-width: 2.4rem;
+  padding: 0.35rem 0.55rem 0.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.units button:hover {
+  color: var(--text);
+}
+
+.units [aria-pressed="true"],
+.units [aria-pressed="true"]:hover {
+  background: var(--text);
+  color: var(--water);
+}
+
 .total {
+  color: var(--text);
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.1;
@@ -113,7 +150,7 @@
 
 .modes li {
   display: grid;
-  grid-template-columns: 1.6rem 5.5rem 5rem;
+  grid-template-columns: 1.6rem 5.5rem 5.5rem;
   align-items: center;
   gap: 0.6rem;
   color: var(--muted);
@@ -168,7 +205,7 @@
     margin-top: 0.3rem;
   }
   .modes li {
-    grid-template-columns: 1.2rem 4.6rem 4rem;
+    grid-template-columns: 1.2rem 4.6rem 4.6rem;
     line-height: 1.5;
   }
   /* Room for the few that matter; the summary still counts everything. */

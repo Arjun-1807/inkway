@@ -1,23 +1,25 @@
 import { memo } from "react";
-import { countryName, distance, formatDate, placeName } from "@/lib/format";
+import { countryName, distance, formatDate, placeName, type Unit } from "@/lib/format";
 import type { Model } from "@/replay/model";
 import { MODES } from "@/replay/modes";
 import type { Frame } from "@/replay/player";
 import { Sign } from "./Sign";
 import { useLocale } from "./useLocale";
+import { useUnit } from "./useUnit";
 import styles from "./Hud.module.css";
 
 export function Hud({ model, frame, clean }: { model: Model; frame: Frame; clean: boolean }) {
   const locale = useLocale();
+  const [unit, setUnit] = useUnit();
   const { stats, date, where, destination, ended } = frame;
   const place = destination ?? where;
-  const total = distance(stats.km, locale);
+  const total = distance(stats.km, locale, unit);
 
   return (
     <div className={`${styles.hud} ${clean ? styles.clean : ""}`}>
       <div className={styles.top}>
         {ended ? (
-          <Summary model={model} frame={frame} locale={locale} />
+          <Summary model={model} frame={frame} locale={locale} unit={unit} />
         ) : (
           <PlaceSign
             heading={destination ? `Flying to ${placeName(place)}` : placeName(place)}
@@ -33,12 +35,26 @@ export function Hud({ model, frame, clean }: { model: Model; frame: Frame; clean
       </div>
 
       <div className={styles.key}>
-        {!ended && (
-          <p className={styles.total}>
-            {total.value} <span>{total.unit}</span>
-          </p>
-        )}
-        <ModeKey model={model} km={stats.byMode} active={frame.mode} locale={locale} />
+        <div className={styles.head}>
+          {ended ? (
+            <p>Distance</p>
+          ) : (
+            <p className={styles.total}>
+              {total.value} <span>{total.unit}</span>
+            </p>
+          )}
+          {!clean && (
+            <div className={styles.units} role="group" aria-label="Distances in">
+              <button aria-pressed={unit === "km"} aria-label="Kilometres" onClick={() => setUnit("km")}>
+                km
+              </button>
+              <button aria-pressed={unit === "mi"} aria-label="Miles" onClick={() => setUnit("mi")}>
+                mi
+              </button>
+            </div>
+          )}
+        </div>
+        <ModeKey model={model} km={stats.byMode} active={frame.mode} locale={locale} unit={unit} />
       </div>
     </div>
   );
@@ -53,9 +69,9 @@ const PlaceSign = memo(function PlaceSign({ heading, country }: { heading: strin
   );
 });
 
-function Summary({ model, frame, locale }: { model: Model; frame: Frame; locale: string }) {
+function Summary({ model, frame, locale, unit }: { model: Model; frame: Frame; locale: string; unit: Unit }) {
   const { stats } = frame;
-  const total = distance(stats.km, locale);
+  const total = distance(stats.km, locale, unit);
   const month = (t: number) => formatDate(model.localDate(t), locale, { month: "short", year: "numeric" });
   const [first, last] = [month(model.from), month(model.to)];
   const rows: [string, string][] = [
@@ -85,11 +101,12 @@ function Summary({ model, frame, locale }: { model: Model; frame: Frame; locale:
 }
 
 /** The map key. Each way of travelling keeps its row, so the list doesn't jump about. */
-function ModeKey({ model, km, active, locale }: {
+function ModeKey({ model, km, active, locale, unit }: {
   model: Model;
   km: Float64Array;
   active: number;
   locale: string;
+  unit: Unit;
 }) {
   const totals = model.statsAt(model.clock.duration).byMode;
   const used = MODES.map((mode, i) => ({ ...mode, i })).filter(({ i }) => totals[i] >= 1);
@@ -97,7 +114,7 @@ function ModeKey({ model, km, active, locale }: {
   return (
     <ul className={styles.modes}>
       {used.map(({ i, label, color }) => {
-        const d = distance(km[i], locale);
+        const d = distance(km[i], locale, unit);
         return (
           <li key={i} className={active === i ? styles.active : ""}>
             <i
