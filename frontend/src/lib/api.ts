@@ -1,13 +1,12 @@
 import type { Replay } from "@/replay/types";
+import { API_URL } from "./config";
 import type { PrepareResult } from "./prepare.worker";
-
-const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8008").replace(/\/$/, "");
 
 export class UploadError extends Error {}
 
 /** Free hosts put an idle server to sleep, so start waking it while people read the page. */
 export function wakeServer(): void {
-  fetch(`${API}/healthz`).catch(() => {});
+  fetch(`${API_URL}/healthz`).catch(() => {});
 }
 
 function prepareInWorker(files: File[]): Promise<Blob> {
@@ -32,7 +31,7 @@ export async function createReplay(files: File[], onStage: (s: "reading" | "draw
   onStage("drawing");
   let response: Response;
   try {
-    response = await fetch(`${API}/api/v1/replays`, {
+    response = await fetch(`${API_URL}/api/v1/replays`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Content-Encoding": "gzip" },
       body,
