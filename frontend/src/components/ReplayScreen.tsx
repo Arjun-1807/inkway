@@ -8,6 +8,7 @@ import { loadReplay, loadSample } from "@/lib/store";
 import type { Replay } from "@/replay/types";
 import { DeleteMap } from "./DeleteMap";
 import { Hud } from "./Hud";
+import { ShareMap } from "./ShareMap";
 import { Sign } from "./Sign";
 import { SPEEDS, Transport } from "./Transport";
 import { usePlayer } from "./usePlayer";
@@ -55,7 +56,7 @@ function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
   const [speed, setSpeed] = useState(1);
   const [portrait, setPortrait] = useState(false);
   const [clean, setClean] = useState(false);
-  const [popup, setPopup] = useState<"delete" | null>(null);
+  const [popup, setPopup] = useState<"share" | "delete" | null>(null);
 
   const padding = useCallback(() => {
     const narrow = (container.current?.clientWidth ?? window.innerWidth) < 700;
@@ -115,7 +116,7 @@ function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [player, changeSpeed, popup]);
 
-  const open = (name: "delete") => {
+  const open = (name: "share" | "delete") => {
     player?.pause();
     setPopup(name);
   };
@@ -134,6 +135,20 @@ function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
         {player && frame && !error && (
           <>
             <Hud model={player.model} frame={frame} clean={clean} onOnly={(mode) => player.setOnly(mode)} />
+            {frame.ended && !clean && (
+              <button className={styles.share} onClick={() => open("share")} aria-label="Share this map" title="Share this map">
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path
+                    d="M12 15V4M8 7.5l4-4 4 4M8 10.5H5.5V20h13v-9.5H16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            )}
             {clean ? (
               // Any click brings the controls back, so nobody gets stuck without a keyboard.
               <button className={styles.reveal} aria-label="Show controls" onClick={() => setClean(false)} />
@@ -161,6 +176,15 @@ function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
           </>
         )}
       </div>
+      {popup === "share" && (
+        <ShareMap
+          replay={replay}
+          range={[options[range].from, options[range].to]}
+          dates={options[range].label}
+          only={frame?.only ?? null}
+          onClose={() => setPopup(null)}
+        />
+      )}
       {popup === "delete" && <DeleteMap onClose={() => setPopup(null)} />}
     </main>
   );

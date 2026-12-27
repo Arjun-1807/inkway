@@ -64,6 +64,45 @@
   text-decoration: none;
 }
 
+/* Below the map credit, which has to stay readable */
+.share {
+  position: absolute;
+  top: 3rem;
+  right: 1.5rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid rgb(237 241 251 / 0.2);
+  border-radius: 50%;
+  background: rgb(12 20 48 / 0.45);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  animation: appear 0.4s ease-out;
+}
+
+.share:hover {
+  background: rgb(12 20 48 / 0.8);
+}
+
+.share svg {
+  width: 1.4rem;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@container stage (max-width: 700px) {
+  .share {
+    right: 0.85rem;
+  }
+}
+
 .reveal {
   position: absolute;
   inset: 0;
