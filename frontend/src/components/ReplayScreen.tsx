@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ranges } from "@/lib/format";
 import { loadReplay, loadSample } from "@/lib/store";
 import type { Replay } from "@/replay/types";
+import { DeleteMap } from "./DeleteMap";
 import { Hud } from "./Hud";
 import { Sign } from "./Sign";
 import { SPEEDS, Transport } from "./Transport";
@@ -44,16 +45,17 @@ export function ReplayScreen() {
       </main>
     );
   }
-  return <Stage replay={loaded.replay} />;
+  return <Stage replay={loaded.replay} sample={sample} />;
 }
 
-function Stage({ replay }: { replay: Replay }) {
+function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const options = useMemo(() => ranges(replay), [replay]);
   const [range, setRange] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [portrait, setPortrait] = useState(false);
   const [clean, setClean] = useState(false);
+  const [popup, setPopup] = useState<"delete" | null>(null);
 
   const padding = useCallback(() => {
     const narrow = (container.current?.clientWidth ?? window.innerWidth) < 700;
@@ -78,7 +80,7 @@ function Stage({ replay }: { replay: Replay }) {
   }, [player, speed]);
 
   useEffect(() => {
-    if (!player) return;
+    if (!player || popup) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement;
@@ -111,7 +113,12 @@ function Stage({ replay }: { replay: Replay }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [player, changeSpeed]);
+  }, [player, changeSpeed, popup]);
+
+  const open = (name: "delete") => {
+    player?.pause();
+    setPopup(name);
+  };
 
   return (
     <main className={styles.screen}>
@@ -148,11 +155,13 @@ function Stage({ replay }: { replay: Replay }) {
                   setClean(true);
                   player.play();
                 }}
+                onDelete={sample ? undefined : () => open("delete")}
               />
             )}
           </>
         )}
       </div>
+      {popup === "delete" && <DeleteMap onClose={() => setPopup(null)} />}
     </main>
   );
 }

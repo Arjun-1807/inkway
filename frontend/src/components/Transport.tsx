@@ -7,7 +7,7 @@ import styles from "./Transport.module.css";
 
 export const SPEEDS = [1, 2, 4, 0.5];
 
-export function Transport({ player, frame, speed, portrait, ranges, range, onRange, onSpeed, onPortrait, onClean }: {
+export function Transport({ player, frame, speed, portrait, ranges, range, onRange, onSpeed, onPortrait, onClean, onDelete }: {
   player: Player;
   frame: Frame;
   speed: number;
@@ -18,6 +18,8 @@ export function Transport({ player, frame, speed, portrait, ranges, range, onRan
   onSpeed: () => void;
   onPortrait: () => void;
   onClean: () => void;
+  /** Left out for the sample, which isn't the visitor's to delete. */
+  onDelete?: () => void;
 }) {
   const locale = useLocale();
   const playLabel = frame.playing ? "Pause" : frame.ended ? "Play again" : "Play";
@@ -49,6 +51,7 @@ export function Transport({ player, frame, speed, portrait, ranges, range, onRan
         <button onClick={onClean} title="Hide the controls to record your screen (H)">
           Hide controls
         </button>
+        {onDelete && <button onClick={onDelete}>Delete map</button>}
         <Link href="/">New map</Link>
       </div>
     </div>
