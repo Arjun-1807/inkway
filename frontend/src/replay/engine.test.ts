@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { blend, Camera, CLOSING_SECONDS, planShots, type Viewport } from "./camera";
 import { flightArc, lastAtOrBefore, nearestCopy, project, unproject } from "./geo";
-import { Model } from "./model";
-import { FLIGHT, STILL } from "./modes";
+import { Model, totalsFor } from "./model";
+import { FLIGHT, MODES, STILL } from "./modes";
+import { Player, type Frame } from "./player";
 import type { Replay } from "./types";
 
 const sample: Replay = JSON.parse(readFileSync(new URL("../../public/sample.json", import.meta.url), "utf8"));
@@ -87,6 +88,64 @@ describe("model", () => {
     const one = new Model({ ...sample, end: 10, points: [[0, 1, 2, STILL]], trips: [], stays: [] });
     expect(one.headAt(1).mode).toBe(STILL);
     expect(planShots(one).length).toBeGreaterThan(0);
+  });
+});
+
+describe("showing one way of travelling", () => {
+  const FOOT = 0;
+  const open = () => {
+    let frame!: Frame;
+    const container = { clientWidth: 1280, clientHeight: 720 } as HTMLElement;
+    const player = new Player({
+      container,
+      replay: sample,
+      interactive: false,
+      padding: () => wide.padding,
+      onFrame: (f) => (frame = f),
+      onError: () => {},
+    });
+    return { player, frame: () => frame };
+  };
+
+  it("counts each one separately", () => {
+    const end = model.statsAt(model.clock.duration);
+    const parts = MODES.map((_, i) => totalsFor(end, i));
+    expect(parts.reduce((n, p) => n + p.trips, 0)).toBe(end.trips);
+    expect(parts.reduce((n, p) => n + p.km, 0)).toBeCloseTo(end.km, 3);
+  });
+
+  it("shows all of its routes before playing, then what's been travelled so far", () => {
+    const { player, frame } = open();
+    player.setOnly(FOOT);
+    const all = totalsFor(model.statsAt(model.clock.duration), FOOT).km;
+    expect(frame()).toMatchObject({ only: FOOT, overview: true, ended: false, seconds: 0 });
+    expect(totalsFor(frame().stats, FOOT).km).toBeCloseTo(all, 6);
+    player.seek(player.duration / 2);
+    expect(frame()).toMatchObject({ only: FOOT, overview: false });
+    expect(totalsFor(frame().stats, FOOT).km).toBeLessThan(all);
+    player.setOnly(null);
+    expect(frame()).toMatchObject({ only: null, overview: false, seconds: player.duration / 2 });
+    player.seek(player.duration);
+    player.setOnly(FLIGHT);
+    expect(frame()).toMatchObject({ only: FLIGHT, overview: true, ended: true });
+  });
+
+  it("goes back to everything when the new dates have none of it", () => {
+    const { player, frame } = open();
+    player.setOnly(FLIGHT);
+    const first = model.flights[0].from;
+    player.setRange(0, sample.points[first][0] - 86400);
+    expect(frame().only).toBeNull();
+  });
+
+  it("ends on a shot that fits its routes", () => {
+    const width = (only: number | null) => {
+      const { bounds } = planShots(model, only).at(-1)!;
+      return bounds.x1 - bounds.x0;
+    };
+    const local = MODES.findIndex((m, i) => i !== FLIGHT && model.mode.includes(i) && width(i) < width(null) / 2);
+    expect(local).toBeGreaterThanOrEqual(0);
+    expect(planShots(model, local)).toHaveLength(planShots(model).length);
   });
 });
 

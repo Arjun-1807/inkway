@@ -6,6 +6,9 @@ import { Model, type Stats, type Whereabouts } from "./model";
 import { TrailLayer } from "./trails";
 import type { Replay } from "./types";
 
+/** Ways of travelling that cover less than this aren't listed. */
+export const SHOWN_KM = 1;
+
 export interface Frame {
   seconds: number;
   progress: number;
@@ -18,6 +21,10 @@ export interface Frame {
   playing: boolean;
   following: boolean;
   ended: boolean;
+  /** The one way of travelling being shown, or null for all. */
+  only: number | null;
+  /** The whole range is on screen: at the end, or before playing with one mode picked. */
+  overview: boolean;
 }
 
 export interface PlayerOptions {
@@ -35,6 +42,7 @@ export class Player {
   model: Model;
   private speed = 1;
   private loop = false;
+  private only: number | null = null;
   private map: MapLibreMap | null = null;
   private readonly trails = new TrailLayer();
   private camera: Camera;
@@ -126,10 +134,21 @@ export class Player {
 
   setRange(from: number, to: number): void {
     this.model = new Model(this.options.replay, from, to);
-    this.camera = new Camera(planShots(this.model));
+    if (this.only !== null && this.model.statsAt(this.model.clock.duration).byMode[this.only] < SHOWN_KM) this.only = null;
+    this.camera = new Camera(planShots(this.model, this.only));
     this.trails.setModel(this.model);
     this.layout();
     this.seek(0);
+  }
+
+  /** Show one way of travelling, or all of them with null. Playback carries on as it was. */
+  setOnly(only: number | null): void {
+    this.only = only;
+    this.camera = new Camera(planShots(this.model, only));
+    this.layout();
+    // Bring the routes into view, unless that would pull the map away mid-replay.
+    if (this.seconds === 0 || this.seconds >= this.duration) this.following = true;
+    this.draw();
   }
 
   play(): void {
@@ -209,14 +228,17 @@ export class Player {
   };
 
   private draw(): void {
-    const { model, seconds } = this;
+    const { model, seconds, only } = this;
+    // Before playing there are no trails yet, so show all of the chosen ones at once.
+    const preview = only !== null && seconds === 0 && !this.playing;
+    const end = this.duration;
     const clamped = Math.min(seconds, model.clock.duration);
     const head = model.headAt(clamped);
     // Past the end, `now` keeps running so the last trail fades like the rest.
-    this.trails.scene = { now: seconds, head };
+    this.trails.scene = preview ? { now: end, head: null, only } : { now: seconds, head, only };
     if (this.map) {
       if (this.following) {
-        const view = this.camera.viewAt(seconds);
+        const view = this.camera.viewAt(preview ? end : seconds);
         this.map.jumpTo({ center: unproject(view.x, view.y), zoom: view.zoom });
       }
       this.map.triggerRepaint();
@@ -229,10 +251,12 @@ export class Player {
       where: model.signAt(clamped),
       destination: model.destinationAt(clamped),
       mode: head.mode,
-      stats: model.statsAt(clamped),
+      stats: model.statsAt(preview ? end : clamped),
       playing: this.playing,
       following: this.following,
-      ended: seconds >= this.duration,
+      ended: seconds >= end,
+      only,
+      overview: preview || seconds >= end,
     });
   }
 }
