@@ -1,4 +1,4 @@
-# Timeline
+# Inkway
 
 Upload your Google Maps Timeline and watch everywhere you've been draw itself on a map.
 

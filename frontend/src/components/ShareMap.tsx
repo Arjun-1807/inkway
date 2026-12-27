@@ -50,7 +50,7 @@ export function ShareMap({ replay, range, dates, only, onClose }: {
         onProgress: (progress) => !signal.aborted && setStage({ step: "making", progress }),
       });
       if (signal.aborted) return;
-      const file = new File([blob], "my-timeline.gif", { type: "image/gif" });
+      const file = new File([blob], "my-inkway-map.gif", { type: "image/gif" });
       setStage({ step: "ready", file, url: URL.createObjectURL(file) });
     } catch {
       if (!signal.aborted) setStage({ step: "failed" });

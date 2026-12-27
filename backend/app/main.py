@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Timeline API",
+    title="Inkway API",
     summary="Turns a Google Timeline export into a compact, map-ready replay.",
     version="0.1.0",
     lifespan=lifespan,

@@ -405,7 +405,7 @@ function Browser({ drawing }: { drawing?: boolean }) {
       <rect x={14} y={44} width={332} height={38} rx={19} fill="#1f2b52" />
       <Glyph name="lock" x={36} y={62} size={17} color="#a3b0d9" />
       <Text x={180} y={68} size={15} fill="#edf1fb" anchor="middle">
-        Timeline
+        Inkway
       </Text>
       <rect y={682} width={W} height={H - 682} fill="#0c1430" />
       {(["back", "forward", "home", "bookmark", "tabs", "menu"] as const).map((name, i) => (

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MomentContext } from "./kit";
 import { DEVICES } from "./Phone";
+import { BRAND } from "@/lib/brand";
 import { guide, layersAt, platformOf, PLATFORMS, START, type Frame, type PlatformId } from "./script";
 
 const draw = (id: PlatformId, { screen, target, pressed, scroll }: Frame) =>
@@ -50,6 +51,11 @@ it.each<[PlatformId, string[][]]>([
       expect(screens).toContain(`>${name}</text>`);
     }
   });
+});
+
+it.each<PlatformId>(["android", "iphone"])("shows this site under its own name on the %s", (id) => {
+  const frame = platformOf(id).frames.find((f) => f.screen === "site")!;
+  expect(draw(id, frame)).toContain(`>${BRAND}</text>`);
 });
 
 describe("guide", () => {

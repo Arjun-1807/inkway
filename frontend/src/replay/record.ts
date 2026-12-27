@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { countryName, distance, formatDate, placeName, type Unit } from "@/lib/format";
 import { Gif } from "@/lib/gif";
 import { totalsFor, type Model } from "./model";
@@ -118,7 +119,7 @@ function drawLabels(ink: CanvasRenderingContext2D, font: string, model: Model, f
   ink.textAlign = "center";
   ink.fillStyle = "#a3b0d9";
   ink.font = `400 11px ${font}`;
-  ink.fillText("OpenFreeMap © OpenMapTiles Data from OpenStreetMap", GIF_WIDTH / 2, GIF_HEIGHT - 9);
+  ink.fillText(`Made with ${BRAND}  •  OpenFreeMap © OpenMapTiles Data from OpenStreetMap`, GIF_WIDTH / 2, GIF_HEIGHT - 9);
 }
 
 function plate(ink: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string): void {
