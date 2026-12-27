@@ -37,7 +37,8 @@ Open http://localhost:3000. The API runs on http://localhost:8008, with docs at 
    each stretch was travelled, repairs mislabelled flights, and finds city names and time zones
    from a bundled list. It stores nothing and logs only point counts.
 3. **The browser plays it** (`frontend/src/replay`). The replay is kept in IndexedDB so a refresh
-   doesn't need another upload.
+   doesn't need another upload. It expires after 7 days (`KEEP_DAYS` in `frontend/src/lib/store.ts`)
+   and is deleted the next time the site is opened.
 
 Inside `frontend/src/replay`:
 
