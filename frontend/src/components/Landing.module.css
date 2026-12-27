@@ -144,35 +144,8 @@
   color: var(--muted);
 }
 
-.phones {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: 2.5rem 4rem;
-  margin-top: 2.25rem;
-}
-
-.phones h3 {
-  font-size: 1.3125rem;
-  font-weight: 700;
-}
-
-.phones ol {
-  margin-top: 0.75rem;
-  padding-left: 1.4rem;
-}
-
-.phones li {
-  padding-left: 0.35rem;
-  margin-bottom: 0.55rem;
-}
-
-.phones li::marker {
-  color: var(--muted);
-  font-weight: 700;
-}
-
 .note {
-  margin: 1.5rem 0 5rem;
+  margin: 2.5rem 0 5rem;
   color: var(--muted);
 }
 

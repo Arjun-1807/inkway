@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createReplay, UploadError, wakeServer } from "@/lib/api";
 import { deleteReplay, KEEP_DAYS, loadReplay, saveReplay } from "@/lib/store";
 import { DemoMap } from "./DemoMap";
+import { ExportGuide } from "./ExportGuide";
 import { Sign } from "./Sign";
 import styles from "./Landing.module.css";
 
@@ -164,26 +165,7 @@ export function Landing() {
           Google keeps your Timeline on your phone, so that’s where you export it. Timeline has to have been
           switched on; it can’t show days it didn’t record.
         </p>
-        <div className={styles.phones}>
-          <div>
-            <h3>Android</h3>
-            <ol>
-              <li>Open your phone’s Settings, then Location.</li>
-              <li>Tap Location services, then Timeline.</li>
-              <li>Tap Export Timeline data and save the file.</li>
-              <li>Upload Timeline.json here, from your phone or a computer.</li>
-            </ol>
-          </div>
-          <div>
-            <h3>iPhone</h3>
-            <ol>
-              <li>Open Google Maps and tap your profile picture.</li>
-              <li>Tap Your Timeline, then the three dots at the top.</li>
-              <li>Tap Location and privacy settings, then Export Timeline data.</li>
-              <li>Save location-history.json and upload it here.</li>
-            </ol>
-          </div>
-        </div>
+        <ExportGuide />
         <p className={styles.note}>
           Have an old Google Takeout? Select all the monthly files in Semantic Location History at once.
         </p>
