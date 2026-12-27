@@ -1,0 +1,23 @@
+/* As wide as the sign below it */
+.name {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 10px var(--water));
+}
+
+.strokes {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.strokes path {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.02;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strokes path {
+    stroke-dashoffset: 0;
+  }
+}

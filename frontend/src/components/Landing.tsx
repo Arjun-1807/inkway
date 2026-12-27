@@ -7,6 +7,7 @@ import { createReplay, UploadError, wakeServer } from "@/lib/api";
 import { deleteReplay, KEEP_DAYS, loadReplay, saveReplay } from "@/lib/store";
 import { DemoMap } from "./DemoMap";
 import { ExportGuide } from "./ExportGuide";
+import { HeroName } from "./HeroName";
 import { Sign } from "./Sign";
 import styles from "./Landing.module.css";
 
@@ -93,6 +94,7 @@ export function Landing() {
       <section className={styles.hero}>
         <DemoMap />
         <div className={styles.panel}>
+          <HeroName />
           <Sign className={styles.sign}>
             <h1>See your year on a map</h1>
             <p>Upload your Google Maps Timeline and watch everywhere you’ve been draw itself.</p>

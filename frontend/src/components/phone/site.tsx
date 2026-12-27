@@ -1,3 +1,4 @@
+import { HERO } from "@/lib/lettering";
 import { Target, Text, Town, useMoment } from "./kit";
 import styles from "./Phone.module.css";
 
@@ -21,6 +22,11 @@ export function Site({ width, top, bottom, drawing }: { width: number; top: numb
           <path pathLength={1} d="M250 330l12 110 68-10V230" stroke="#b983ff" />
         </g>
       )}
+      <path
+        d={HERO.letters}
+        fill={SIGN_TEXT}
+        transform={`translate(${left} ${y - 14 - (HERO.height * w) / HERO.width}) scale(${w / HERO.width})`}
+      />
       <rect x={left} y={y} width={w} height={h} rx={14} fill={SIGN} />
       <rect x={left + 6} y={y + 6} width={w - 12} height={h - 12} rx={10} fill="none" stroke={SIGN_TEXT} strokeWidth={2} />
       <Text x={left + 26} y={y + 56} size={34} weight={700} fill={SIGN_TEXT}>
