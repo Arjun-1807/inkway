@@ -1,0 +1,178 @@
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.top {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+  max-width: 100%;
+}
+
+.place,
+.summary {
+  min-width: 11rem;
+  max-width: min(20rem, 100%);
+  padding: 1.15rem 1.5rem 0.95rem;
+}
+
+.city {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  overflow-wrap: break-word;
+}
+
+.country {
+  margin-top: 0.3rem;
+  line-height: 1.2;
+}
+
+.date {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 14px var(--water), 0 0 4px var(--water);
+}
+
+.date span {
+  margin-left: 0.6rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.summary {
+  width: 17rem;
+}
+
+.summary .city {
+  margin-top: 0.3rem;
+  font-size: 2.5rem;
+}
+
+.summary dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1rem;
+  margin-top: 1.1rem;
+  padding-bottom: 0.35rem;
+}
+
+.summary dt {
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+
+.summary dd {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.key {
+  margin-bottom: 6.75rem;
+  padding: 0.95rem 1.15rem 0.8rem;
+  border-radius: 10px;
+  background: rgb(12 20 48 / 0.82);
+  font-variant-numeric: tabular-nums;
+}
+
+.clean .key {
+  margin-bottom: 1.25rem;
+}
+
+.total {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.total span {
+  font-size: 1.125rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.modes {
+  margin-top: 0.55rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.modes li {
+  display: grid;
+  grid-template-columns: 1.6rem 5.5rem 5rem;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.modes span {
+  text-align: right;
+}
+
+.modes i {
+  height: 4px;
+  margin-top: -3px;
+  border-radius: 2px;
+  background: var(--mode);
+}
+
+.modes .dashed {
+  background: repeating-linear-gradient(90deg, var(--mode) 0 6px, transparent 6px 9.5px);
+}
+
+.modes .active {
+  color: var(--text);
+}
+
+.modes .active i {
+  box-shadow: 0 0 10px 1px var(--mode);
+}
+
+@container stage (max-width: 700px) {
+  .hud {
+    padding: 0.85rem;
+  }
+  .place {
+    padding: 0.85rem 1.2rem 0.7rem;
+  }
+  .place .city {
+    font-size: 1.5rem;
+  }
+  .date {
+    font-size: 1.875rem;
+  }
+  .key {
+    margin-bottom: 8rem;
+    padding: 0.7rem 0.9rem 0.55rem;
+  }
+  .total {
+    font-size: 1.375rem;
+  }
+  .modes {
+    font-size: 0.8125rem;
+    margin-top: 0.3rem;
+  }
+  .modes li {
+    grid-template-columns: 1.2rem 4.6rem 4rem;
+    line-height: 1.5;
+  }
+  /* Room for the few that matter; the summary still counts everything. */
+  .modes li:nth-child(n + 6) {
+    display: none;
+  }
+}

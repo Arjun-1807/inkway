@@ -3,8 +3,8 @@
 Android writes an object with `semanticSegments`; iPhone writes a bare list. The
 entries are close enough to share one reader:
 
-    Android  "latLng": "12.97°, 77.59°"    path points carry an absolute `time`
-    iPhone   "start": "geo:12.97,77.59"    path points carry minutes since the start
+    Android  "latLng": "38.72°, -9.14°"    path points carry an absolute `time`
+    iPhone   "start": "geo:38.72,-9.14"    path points carry minutes since the start
 """
 
 from typing import Any

@@ -82,6 +82,12 @@ class Gazetteer:
         if covering:
             city = max(covering, key=lambda c: c.population)
             return Location(city, True, closest.timezone)
+        # On the outskirts, "near Frankfurt" says more than the closest small town. Airports
+        # are the usual case.
+        outskirts = [c for d, c in near if c.country == closest.country and d <= 2.2 * c.radius_km]
+        if outskirts:
+            closest_big = max(outskirts, key=lambda c: c.population)
+            return Location(closest_big, False, closest.timezone)
         return Location(closest, False, closest.timezone)
 
 

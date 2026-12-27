@@ -1,0 +1,79 @@
+# Timeline
+
+Upload your Google Maps Timeline and watch everywhere you've been draw itself on a map.
+
+![A replay of a made-up year in Lisbon](docs/screenshot.png)
+
+The person in the screenshot is invented. Their year ships with the project as sample data.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and Node 20.9 or later.
+
+```sh
+make install
+make dev
+```
+
+Open http://localhost:3000. The API runs on http://localhost:8008, with docs at `/docs`.
+`make test` runs every check that CI does, except the production build.
+
+## Which files work
+
+| Export | File |
+| --- | --- |
+| Android: Settings, Location, Location services, Timeline, Export | `Timeline.json` |
+| iPhone: Google Maps, Your Timeline, Location and privacy settings, Export | `location-history.json` |
+| Old Google Takeout | the monthly files in `Semantic Location History`, all selected at once |
+
+`Records.json`, the raw GPS log in old Takeouts, isn't supported.
+
+## How it works
+
+1. **The browser trims the file** (`frontend/src/lib/prepare.ts`). A phone export also contains
+   Wi-Fi scans, sensor readings and place IDs. Only visits, trips and routes are kept, then
+   compressed and sent.
+2. **The API turns it into a replay** (`backend/app`). It reads all three formats, works out how
+   each stretch was travelled, repairs mislabelled flights, and finds city names and time zones
+   from a bundled list. It stores nothing and logs only point counts.
+3. **The browser plays it** (`frontend/src/replay`). The replay is kept in IndexedDB so a refresh
+   doesn't need another upload.
+
+Inside `frontend/src/replay`:
+
+| File | What it does |
+| --- | --- |
+| `clock.ts` | Maps playback time to real time. Days away play slower and flights get fixed screen time. |
+| `camera.ts` | Plans every camera shot before playback starts, so the view depends only on the time. |
+| `trails.ts` | Draws the trails in WebGL. |
+| `model.ts` | Indexes one date range for fast lookup. |
+| `player.ts` | Connects these to the map. It doesn't depend on React. |
+
+`backend/app/schemas.py` defines the replay format. `frontend/src/replay/types.ts` mirrors it, so
+change them together. The same goes for the travel modes in `replay.py` and `modes.ts`.
+
+## Deploy
+
+**API on Render.** Create a Blueprint from this repository; it reads `render.yaml`. Any host that
+runs a Dockerfile works too, using `backend/Dockerfile`.
+
+**Site on Vercel.** Import the repository, set the root directory to `frontend`, and set
+`NEXT_PUBLIC_API_URL` to the address of the API. It's read at build time, so redeploy after
+changing it.
+
+Then set `TIMELINE_CORS_ORIGINS` on the API to the address of the site. The other settings are in
+`backend/.env.example`.
+
+Render's free plan sleeps when idle, and the next visitor waits up to a minute. The site wakes the
+API as soon as the page opens, which hides most of that wait.
+
+## Keep your own export out of git
+
+`.gitignore` covers `Timeline*.json` in the project root and a `private/` folder. Tests and the
+sample use invented data only. `backend/scripts/make_sample.py` regenerates the sample.
+
+## Credits
+
+Map tiles by [OpenFreeMap](https://openfreemap.org), data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors. City names from [GeoNames](https://www.geonames.org), CC BY 4.0. Sample routes from
+[OSRM](https://project-osrm.org).

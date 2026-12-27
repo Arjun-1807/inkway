@@ -1,0 +1,24 @@
+.sign {
+  position: relative;
+  border-radius: 14px;
+}
+
+/* The painted line that runs just inside the edge of every highway sign */
+.sign::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px solid currentColor;
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.place {
+  background: var(--sign);
+  color: var(--sign-text);
+}
+
+.warning {
+  background: var(--warning);
+  color: var(--warning-text);
+}

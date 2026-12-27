@@ -31,3 +31,6 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
+
+# Copied from node_modules at build time
+/frontend/public/maplibre/

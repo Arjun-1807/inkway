@@ -1,0 +1,133 @@
+.bar {
+  position: absolute;
+  inset: auto 1.5rem 1.5rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: rgb(12 20 48 / 0.92);
+}
+
+.play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sign);
+  color: var(--sign-text);
+}
+
+.play:hover {
+  background: #0d8160;
+}
+
+.play svg {
+  width: 1.6rem;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  min-width: 6rem;
+  height: 2.75rem;
+  margin-inline: 0.4rem;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.rail {
+  position: absolute;
+  inset: 0.85rem 0 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.rail div {
+  height: 100%;
+  background: var(--text);
+}
+
+.knob {
+  position: absolute;
+  top: calc(0.85rem + 2px);
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--text);
+  transform: translate(-50%, -50%);
+}
+
+.track span {
+  position: absolute;
+  top: 1.45rem;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.buttons > * {
+  padding: 0.5rem 0.75rem 0.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.buttons > *:hover {
+  background: var(--line);
+}
+
+.buttons > [aria-pressed="true"] {
+  background: var(--text);
+  color: var(--water);
+}
+
+@container stage (max-width: 1050px) {
+  .bar {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.8rem;
+  }
+  .buttons {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+@container stage (max-width: 700px) {
+  .bar {
+    inset: auto 0.6rem 0.6rem;
+    padding: 0.55rem 0.65rem;
+  }
+  .play {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .track span:nth-of-type(even) {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .wideOnly {
+    display: none;
+  }
+}

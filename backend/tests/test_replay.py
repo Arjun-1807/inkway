@@ -105,6 +105,7 @@ def test_visits_alone_still_make_a_path():
     [
         (38.7223, -9.1393, "Lisbon", "PT", True),
         (31.7600, -106.4870, "El Paso", "US", True),  # not Juárez, though it is bigger
+        (50.0379, 8.5622, "Frankfurt am Main", "DE", False),  # the airport, outside the city
         (-16.50, 179.99, None, "FJ", None),  # the search has to wrap at the date line
         (0.0, -30.0, None, None, None),  # mid-Atlantic
     ],

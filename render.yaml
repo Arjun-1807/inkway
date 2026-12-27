@@ -1,0 +1,12 @@
+# Render blueprint for the API. The site itself goes on Vercel; see README.md.
+services:
+  - type: web
+    name: timeline-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    healthCheckPath: /healthz
+    envVars:
+      # The address of the site, e.g. https://timeline.vercel.app
+      - key: TIMELINE_CORS_ORIGINS
+        sync: false

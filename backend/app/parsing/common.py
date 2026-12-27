@@ -63,7 +63,7 @@ def valid_coord(lat: float, lng: float) -> tuple[float, float] | None:
 
 
 def parse_latlng(value: Any) -> tuple[float, float] | None:
-    """Read '12.97°, 77.59°' (Android) or 'geo:12.97,77.59' (iPhone)."""
+    """Read '38.72°, -9.14°' (Android) or 'geo:38.72,-9.14' (iPhone)."""
     if not isinstance(value, str):
         return None
     numbers = _NUMBER.findall(value)

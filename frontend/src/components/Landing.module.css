@@ -1,0 +1,215 @@
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 2.5rem clamp(1rem, 5vw, 4.5rem);
+  overflow: hidden;
+}
+
+.map {
+  position: absolute !important;
+  inset: 0;
+}
+
+.panel {
+  position: relative;
+  width: min(100%, 27.5rem);
+  display: grid;
+  gap: 1rem;
+}
+
+.sign {
+  padding: 2.25rem 2.25rem 2rem;
+}
+
+.sign h1 {
+  font-size: clamp(2.5rem, 1.9rem + 2.6vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.sign h1 + p {
+  margin-top: 1rem;
+  font-size: 1.1875rem;
+  line-height: 1.4;
+}
+
+.choose {
+  width: 100%;
+  margin-top: 1.75rem;
+  padding: 0.95rem 1.25rem 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sign-text);
+  color: var(--sign-deep);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.choose:hover {
+  background: #fff;
+  color: #04382a;
+}
+
+.small {
+  margin-top: 0.85rem;
+  font-size: 0.975rem;
+}
+
+.working {
+  margin-top: 1.75rem;
+}
+
+.working p:first-of-type {
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+
+/* The dashed centre line of a road, going by */
+.road {
+  height: 6px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--sign-text) 0 28px, transparent 28px 48px);
+  background-size: 48px 100%;
+  animation: drive 0.7s linear infinite;
+}
+
+@keyframes drive {
+  to {
+    background-position-x: -48px;
+  }
+}
+
+.warning {
+  padding: 1.35rem 1.5rem 1.2rem;
+  font-weight: 600;
+}
+
+.caption {
+  width: fit-content;
+  padding: 0.5rem 0.8rem 0.4rem;
+  border-radius: 8px;
+  background: rgb(12 20 48 / 0.82);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.caption a,
+.textButton {
+  color: var(--text);
+}
+
+.textButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.drop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgb(12 20 48 / 0.75);
+}
+
+.dropSign {
+  padding: 2.5rem 3rem 2.2rem;
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  font-weight: 700;
+}
+
+.guide {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 5rem clamp(1rem, 5vw, 4.5rem) 4rem;
+}
+
+.guide h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.lead {
+  max-width: 38rem;
+  margin-top: 0.9rem;
+  color: var(--muted);
+}
+
+.phones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 2.5rem 4rem;
+  margin-top: 2.25rem;
+}
+
+.phones h3 {
+  font-size: 1.3125rem;
+  font-weight: 700;
+}
+
+.phones ol {
+  margin-top: 0.75rem;
+  padding-left: 1.4rem;
+}
+
+.phones li {
+  padding-left: 0.35rem;
+  margin-bottom: 0.55rem;
+}
+
+.phones li::marker {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.note {
+  margin: 1.5rem 0 5rem;
+  color: var(--muted);
+}
+
+.privacy {
+  max-width: 42rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.privacy li {
+  margin-bottom: 1.1rem;
+  color: var(--muted);
+}
+
+.privacy strong {
+  display: block;
+  color: var(--text);
+}
+
+.footer {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 5vw, 4.5rem) 3rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 899px) {
+  .hero {
+    align-items: flex-end;
+    padding-block: 38svh 1.25rem;
+  }
+  .panel {
+    margin-inline: auto;
+  }
+  .sign {
+    padding: 1.75rem 1.6rem 1.5rem;
+  }
+}

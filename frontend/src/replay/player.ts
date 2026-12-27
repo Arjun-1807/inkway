@@ -1,0 +1,238 @@
+import type { Map as MapLibreMap } from "maplibre-gl";
+import { Camera, CLOSING_SECONDS, planShots, type Viewport } from "./camera";
+import { unproject } from "./geo";
+import { FIRST_LABEL, MAP_STYLE } from "./map-style";
+import { Model, type Stats, type Whereabouts } from "./model";
+import { TrailLayer } from "./trails";
+import type { Replay } from "./types";
+
+export interface Frame {
+  seconds: number;
+  progress: number;
+  date: Date;
+  where: Whereabouts;
+  /** Set while flying: where the plane is going. */
+  destination: Whereabouts | null;
+  mode: number;
+  stats: Stats;
+  playing: boolean;
+  following: boolean;
+  ended: boolean;
+}
+
+export interface PlayerOptions {
+  container: HTMLElement;
+  replay: Replay;
+  range?: [number, number];
+  interactive: boolean;
+  padding: () => Viewport["padding"];
+  onFrame: (frame: Frame) => void;
+  onError: (message: string) => void;
+}
+
+/** Runs a replay on a map. Knows nothing about React; it reports through `onFrame`. */
+export class Player {
+  model: Model;
+  private speed = 1;
+  private loop = false;
+  private map: MapLibreMap | null = null;
+  private readonly trails = new TrailLayer();
+  private camera: Camera;
+  private seconds = 0;
+  private playing = false;
+  private following = true;
+  private lastTick = 0;
+  private raf = 0;
+  private destroyed = false;
+  private resizer: ResizeObserver | null = null;
+
+  constructor(private readonly options: PlayerOptions) {
+    this.model = new Model(options.replay, ...(options.range ?? []));
+    this.camera = new Camera(planShots(this.model));
+    this.trails.setModel(this.model);
+  }
+
+  /** Playback position, in seconds. */
+  get position(): number {
+    return this.seconds;
+  }
+
+  setSpeed(speed: number): void {
+    this.speed = speed;
+  }
+
+  setLoop(loop: boolean): void {
+    this.loop = loop;
+  }
+
+  get duration(): number {
+    return this.model.clock.duration + CLOSING_SECONDS;
+  }
+
+  async start(): Promise<void> {
+    const { container, interactive, onError } = this.options;
+    const maplibre = await import("maplibre-gl");
+    if (this.destroyed) return;
+    maplibre.setWorkerUrl(new URL("/maplibre/maplibre-gl-worker.mjs", location.href).href);
+    this.layout();
+    const view = this.camera.viewAt(this.seconds);
+    try {
+      this.map = new maplibre.Map({
+        container,
+        style: MAP_STYLE,
+        center: unproject(view.x, view.y),
+        zoom: view.zoom,
+        interactive,
+        attributionControl: { compact: true },
+        pitchWithRotate: false,
+        dragRotate: false,
+        maxPitch: 0,
+        fadeDuration: 150,
+      });
+    } catch {
+      onError("Your browser can't draw this map. Turn on hardware acceleration, or try another browser.");
+      return;
+    }
+    const map = this.map;
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disable();
+    map.once("idle", () => this.tidyCredit());
+    map.on("style.load", () => {
+      map.addLayer(this.trails, FIRST_LABEL);
+      this.draw();
+    });
+    if (interactive) {
+      const takeOver = () => {
+        if (!this.following) return;
+        this.following = false;
+        this.draw();
+      };
+      map.on("dragstart", takeOver);
+      map.on("wheel", takeOver);
+      map.on("dblclick", takeOver);
+      map.on("touchstart", (e) => {
+        if (e.points.length > 1) takeOver();
+      });
+    }
+    this.resizer = new ResizeObserver(() => {
+      map.resize();
+      this.tidyCredit();
+      this.layout();
+      this.draw();
+    });
+    this.resizer.observe(container);
+    this.draw();
+  }
+
+  setRange(from: number, to: number): void {
+    this.model = new Model(this.options.replay, from, to);
+    this.camera = new Camera(planShots(this.model));
+    this.trails.setModel(this.model);
+    this.layout();
+    this.seek(0);
+  }
+
+  play(): void {
+    if (this.seconds >= this.duration) this.seconds = 0;
+    this.playing = true;
+    this.following = true;
+    this.lastTick = 0;
+    cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(this.tick);
+    this.draw();
+  }
+
+  pause(): void {
+    this.playing = false;
+    cancelAnimationFrame(this.raf);
+    this.draw();
+  }
+
+  toggle(): void {
+    if (this.playing) this.pause();
+    else this.play();
+  }
+
+  seek(seconds: number): void {
+    this.seconds = Math.max(0, Math.min(this.duration, seconds));
+    this.following = true;
+    this.draw();
+  }
+
+  follow(): void {
+    this.following = true;
+    this.draw();
+  }
+
+  /** Call after changing the padding or the size of the container. */
+  layout(): void {
+    const { container, padding } = this.options;
+    this.camera.layout({ width: container.clientWidth, height: container.clientHeight, padding: padding() });
+  }
+
+  /** In a narrow frame the open map credit covers too much. It stays one tap away. */
+  private tidyCredit(): void {
+    const { container } = this.options;
+    if (container.clientWidth >= 700) return;
+    const credit = container.querySelector(".maplibregl-ctrl-attrib");
+    credit?.classList.remove("maplibregl-compact-show");
+    credit?.removeAttribute("open");
+  }
+
+  redraw(): void {
+    this.layout();
+    this.draw();
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    cancelAnimationFrame(this.raf);
+    this.resizer?.disconnect();
+    this.map?.remove();
+    this.map = null;
+  }
+
+  private readonly tick = (now: number) => {
+    // After a stall or a hidden tab, carry on from here instead of leaping ahead.
+    const dt = this.lastTick ? Math.min(0.1, (now - this.lastTick) / 1000) : 0;
+    this.lastTick = now;
+    this.seconds += dt * this.speed;
+    if (this.seconds >= this.duration) {
+      if (this.loop) this.seconds = 0;
+      else {
+        this.seconds = this.duration;
+        this.playing = false;
+      }
+    }
+    this.draw();
+    if (this.playing) this.raf = requestAnimationFrame(this.tick);
+  };
+
+  private draw(): void {
+    const { model, seconds } = this;
+    const clamped = Math.min(seconds, model.clock.duration);
+    const head = model.headAt(clamped);
+    // Past the end, `now` keeps running so the last trail fades like the rest.
+    this.trails.scene = { now: seconds, head };
+    if (this.map) {
+      if (this.following) {
+        const view = this.camera.viewAt(seconds);
+        this.map.jumpTo({ center: unproject(view.x, view.y), zoom: view.zoom });
+      }
+      this.map.triggerRepaint();
+    }
+    const time = model.clock.toReal(clamped);
+    this.options.onFrame({
+      seconds,
+      progress: seconds / this.duration,
+      date: model.localDate(time),
+      where: model.signAt(clamped),
+      destination: model.destinationAt(clamped),
+      mode: head.mode,
+      stats: model.statsAt(clamped),
+      playing: this.playing,
+      following: this.following,
+      ended: seconds >= this.duration,
+    });
+  }
+}

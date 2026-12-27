@@ -1,0 +1,219 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createReplay, UploadError, wakeServer } from "@/lib/api";
+import { deleteReplay, loadReplay, saveReplay } from "@/lib/store";
+import { DemoMap } from "./DemoMap";
+import { Sign } from "./Sign";
+import styles from "./Landing.module.css";
+
+type Status =
+  | { step: "idle" }
+  | { step: "reading" | "drawing"; slow: boolean }
+  | { step: "failed"; message: string };
+
+export function Landing() {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const busy = useRef(false);
+  const [status, setStatus] = useState<Status>({ step: "idle" });
+  const [dragging, setDragging] = useState(false);
+  const [hasSaved, setHasSaved] = useState(false);
+
+  useEffect(() => {
+    wakeServer();
+    void loadReplay().then((saved) => setHasSaved(saved !== null));
+  }, []);
+
+  const upload = useCallback(
+    async (files: File[]) => {
+      if (!files.length || busy.current) return;
+      busy.current = true;
+      const slow = setTimeout(
+        () => setStatus((s) => (s.step === "drawing" ? { ...s, slow: true } : s)),
+        8000,
+      );
+      try {
+        const replay = await createReplay(files, (step) => setStatus({ step, slow: false }));
+        await saveReplay(replay);
+        router.push("/map");
+      } catch (e) {
+        const message = e instanceof UploadError ? e.message : "Something went wrong reading this file. Try again.";
+        setStatus({ step: "failed", message });
+      } finally {
+        clearTimeout(slow);
+        busy.current = false;
+      }
+    },
+    [router],
+  );
+
+  // The whole page takes a dropped file, so there's no small target to hit.
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files");
+    const enter = (e: DragEvent) => {
+      if (hasFiles(e) && ++depth === 1) setDragging(true);
+    };
+    const leave = (e: DragEvent) => {
+      if (hasFiles(e) && --depth <= 0) {
+        depth = 0;
+        setDragging(false);
+      }
+    };
+    const over = (e: DragEvent) => {
+      if (hasFiles(e)) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      void upload([...(e.dataTransfer?.files ?? [])]);
+    };
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragenter", enter);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("drop", drop);
+    };
+  }, [upload]);
+
+  const working = status.step === "reading" || status.step === "drawing";
+
+  return (
+    <main>
+      <section className={styles.hero}>
+        <DemoMap />
+        <div className={styles.panel}>
+          <Sign className={styles.sign}>
+            <h1>See your year on a map</h1>
+            <p>Upload your Google Maps Timeline and watch everywhere you’ve been draw itself.</p>
+            <input
+              ref={input}
+              type="file"
+              accept=".json,application/json"
+              multiple
+              hidden
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])];
+                e.target.value = "";
+                void upload(files);
+              }}
+            />
+            <div aria-live="polite">
+              {working ? (
+                <div className={styles.working}>
+                  <div className={styles.road} aria-hidden />
+                  <p>{status.step === "reading" ? "Reading your file" : "Drawing your map"}</p>
+                  {status.slow && (
+                    <p className={styles.small}>
+                      The server naps when nobody’s around. Waking it can take a minute.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <button className={styles.choose} onClick={() => input.current?.click()}>
+                    Choose Timeline file
+                  </button>
+                  <p className={styles.small}>
+                    Or drop it anywhere on this page. <a href="#export">Where do I get the file?</a>
+                  </p>
+                </>
+              )}
+            </div>
+          </Sign>
+          {status.step === "failed" && (
+            <Sign tone="warning" className={styles.warning} role="alert">
+              <p>{status.message}</p>
+            </Sign>
+          )}
+          <p className={styles.caption}>
+            The map behind this is a made-up year in Lisbon.{" "}
+            <Link href="/map?sample">Explore the sample</Link>
+          </p>
+          {hasSaved && !working && (
+            <p className={styles.caption}>
+              Your last map is saved in this browser. <Link href="/map">Open it</Link> or{" "}
+              <button
+                className={styles.textButton}
+                onClick={() => void deleteReplay().then(() => setHasSaved(false))}
+              >
+                delete it
+              </button>
+            </p>
+          )}
+        </div>
+        {dragging && (
+          <div className={styles.drop}>
+            <Sign className={styles.dropSign}>Drop your Timeline file</Sign>
+          </div>
+        )}
+      </section>
+
+      <section id="export" className={styles.guide}>
+        <h2>Get your Timeline file</h2>
+        <p className={styles.lead}>
+          Google keeps your Timeline on your phone, so that’s where you export it. Timeline has to have been
+          switched on; it can’t show days it didn’t record.
+        </p>
+        <div className={styles.phones}>
+          <div>
+            <h3>Android</h3>
+            <ol>
+              <li>Open your phone’s Settings, then Location.</li>
+              <li>Tap Location services, then Timeline.</li>
+              <li>Tap Export Timeline data and save the file.</li>
+              <li>Upload Timeline.json here, from your phone or a computer.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>iPhone</h3>
+            <ol>
+              <li>Open Google Maps and tap your profile picture.</li>
+              <li>Tap Your Timeline, then the three dots at the top.</li>
+              <li>Tap Location and privacy settings, then Export Timeline data.</li>
+              <li>Save location-history.json and upload it here.</li>
+            </ol>
+          </div>
+        </div>
+        <p className={styles.note}>
+          Have an old Google Takeout? Select all the monthly files in Semantic Location History at once.
+        </p>
+
+        <h2>What happens to your file</h2>
+        <ul className={styles.privacy}>
+          <li>
+            <strong>Most of it never leaves your device.</strong> Your browser first strips out Wi-Fi scans,
+            sensor readings and Google’s guesses about your habits.
+          </li>
+          <li>
+            <strong>Nothing is stored on the server.</strong> Your visits, trips and routes are sent over an
+            encrypted connection, turned into a map in memory, then dropped.
+          </li>
+          <li>
+            <strong>The finished map stays in this browser.</strong> There’s no account and no link that
+            someone else could open. You can delete it at any time.
+          </li>
+          <li>
+            <strong>Map tiles come from OpenFreeMap.</strong> Like any online map, it can tell which areas
+            you’re looking at, but not whose trips they are.
+          </li>
+        </ul>
+      </section>
+
+      <footer className={styles.footer}>
+        City names from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0). Map data ©{" "}
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Not affiliated with
+        Google.
+      </footer>
+    </main>
+  );
+}
