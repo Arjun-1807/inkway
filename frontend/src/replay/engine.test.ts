@@ -77,6 +77,12 @@ describe("model", () => {
     expect([part.lat[0], part.lng[0]]).toEqual(sample.points[landing].slice(1, 3));
   });
 
+  it("counts cities and countries even when no visits were recorded", () => {
+    const routes = new Model({ ...sample, stays: [] });
+    expect(routes.countries).toEqual(expect.arrayContaining(["PT", "GB", "JP"]));
+    expect(routes.cities.map((c) => c.name)).toContain("Lisbon");
+  });
+
   it("copes with a single point", () => {
     const one = new Model({ ...sample, end: 10, points: [[0, 1, 2, STILL]], trips: [], stays: [] });
     expect(one.headAt(1).mode).toBe(STILL);

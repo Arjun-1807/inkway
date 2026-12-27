@@ -16,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#0c1430" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={overpass.variable}>
+    <html lang="en" data-scroll-behavior="smooth" className={overpass.variable}>
       <body>{children}</body>
     </html>
   );

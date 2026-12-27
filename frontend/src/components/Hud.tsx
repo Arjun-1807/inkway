@@ -57,6 +57,7 @@ function Summary({ model, frame, locale }: { model: Model; frame: Frame; locale:
   const { stats } = frame;
   const total = distance(stats.km, locale);
   const month = (t: number) => formatDate(model.localDate(t), locale, { month: "short", year: "numeric" });
+  const [first, last] = [month(model.from), month(model.to)];
   const rows: [string, string][] = [
     ["Trips", stats.trips.toLocaleString(locale)],
     ["Places", stats.places.toLocaleString(locale)],
@@ -66,7 +67,7 @@ function Summary({ model, frame, locale }: { model: Model; frame: Frame; locale:
   return (
     <Sign className={styles.summary}>
       <p className={styles.country}>
-        {month(model.from)} to {month(model.to)}
+        {first === last ? first : `${first} to ${last}`}
       </p>
       <p className={styles.city}>
         {total.value} {total.unit}

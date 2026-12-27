@@ -133,9 +133,16 @@ export class Model {
 
     this.places = this.visitedPlaces(stays);
     this.placeTimes = this.places.map((p) => p.at);
-    const cityIds = new Set(stays.map(([, , place]) => replay.places[place][2]).filter((c) => c >= 0));
-    this.cities = [...cityIds].map((c) => replay.cities[c]);
-    this.countries = this.visitedCountries(stays);
+    if (stays.length) {
+      const cityIds = new Set(stays.map(([, , place]) => replay.places[place][2]).filter((c) => c >= 0));
+      this.cities = [...cityIds].map((c) => replay.cities[c]);
+      this.countries = this.visitedCountries(stays);
+    } else {
+      // An export with routes but no visits: count wherever the routes went.
+      const passed = replay.whereabouts.filter(([t, city]) => city >= 0 && t >= this.from && t <= this.to);
+      this.cities = [...new Set(passed.filter(([, , inside]) => inside).map(([, city]) => replay.cities[city]))];
+      this.countries = [...new Set(passed.map(([, city]) => replay.cities[city].country))];
+    }
 
     let km = 0;
     const byMode = new Float64Array(MODES.length);
