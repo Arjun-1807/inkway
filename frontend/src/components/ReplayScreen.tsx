@@ -126,7 +126,7 @@ function Stage({ replay }: { replay: Replay }) {
         )}
         {player && frame && !error && (
           <>
-            <Hud model={player.model} frame={frame} clean={clean} />
+            <Hud model={player.model} frame={frame} clean={clean} onOnly={(mode) => player.setOnly(mode)} />
             {clean ? (
               // Any click brings the controls back, so nobody gets stuck without a keyboard.
               <button className={styles.reveal} aria-label="Show controls" onClick={() => setClean(false)} />

@@ -71,6 +71,12 @@ Then set `TIMELINE_CORS_ORIGINS` on the API to the address of the site. The othe
 Render's free plan sleeps when idle, and the next visitor waits up to a minute. The site wakes the
 API as soon as the page opens, which hides most of that wait.
 
+## Looking at one way of travelling
+
+Click a row in the map key to show only those routes, and click it again to show everything. Before
+playing, it shows all of them at once. The km and mi buttons in the key change every distance, and
+the choice is remembered in the browser.
+
 ## Security policy
 
 `frontend/src/proxy.ts` sends a Content Security Policy that limits which scripts run and which

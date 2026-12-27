@@ -1,24 +1,29 @@
 import { memo } from "react";
 import { countryName, distance, formatDate, placeName, type Unit } from "@/lib/format";
-import type { Model } from "@/replay/model";
+import { totalsFor, type Model } from "@/replay/model";
 import { MODES } from "@/replay/modes";
-import type { Frame } from "@/replay/player";
+import { SHOWN_KM, type Frame } from "@/replay/player";
 import { Sign } from "./Sign";
 import { useLocale } from "./useLocale";
 import { useUnit } from "./useUnit";
 import styles from "./Hud.module.css";
 
-export function Hud({ model, frame, clean }: { model: Model; frame: Frame; clean: boolean }) {
+export function Hud({ model, frame, clean, onOnly }: {
+  model: Model;
+  frame: Frame;
+  clean: boolean;
+  onOnly: (mode: number | null) => void;
+}) {
   const locale = useLocale();
   const [unit, setUnit] = useUnit();
-  const { stats, date, where, destination, ended } = frame;
+  const { stats, date, where, destination, overview, only } = frame;
   const place = destination ?? where;
-  const total = distance(stats.km, locale, unit);
+  const total = distance(totalsFor(stats, only).km, locale, unit);
 
   return (
     <div className={`${styles.hud} ${clean ? styles.clean : ""}`}>
       <div className={styles.top}>
-        {ended ? (
+        {overview ? (
           <Summary model={model} frame={frame} locale={locale} unit={unit} />
         ) : (
           <PlaceSign
@@ -26,7 +31,7 @@ export function Hud({ model, frame, clean }: { model: Model; frame: Frame; clean
             country={place.city ? countryName(place.city.country, locale) : ""}
           />
         )}
-        {!ended && (
+        {!overview && (
           <p className={styles.date}>
             {formatDate(date, locale, { day: "numeric", month: "short" })}
             <span>{formatDate(date, locale, { year: "numeric" })}</span>
@@ -36,7 +41,7 @@ export function Hud({ model, frame, clean }: { model: Model; frame: Frame; clean
 
       <div className={styles.key}>
         <div className={styles.head}>
-          {ended ? (
+          {overview ? (
             <p>Distance</p>
           ) : (
             <p className={styles.total}>
@@ -54,7 +59,15 @@ export function Hud({ model, frame, clean }: { model: Model; frame: Frame; clean
             </div>
           )}
         </div>
-        <ModeKey model={model} km={stats.byMode} active={frame.mode} locale={locale} unit={unit} />
+        <ModeKey
+          model={model}
+          km={stats.byMode}
+          active={frame.mode}
+          only={only}
+          onOnly={onOnly}
+          locale={locale}
+          unit={unit}
+        />
       </div>
     </div>
   );
@@ -70,18 +83,22 @@ const PlaceSign = memo(function PlaceSign({ heading, country }: { heading: strin
 });
 
 function Summary({ model, frame, locale, unit }: { model: Model; frame: Frame; locale: string; unit: Unit }) {
-  const { stats } = frame;
-  const total = distance(stats.km, locale, unit);
+  const { stats, only } = frame;
+  const totals = totalsFor(stats, only);
+  const total = distance(totals.km, locale, unit);
   const month = (t: number) => formatDate(model.localDate(t), locale, { month: "short", year: "numeric" });
   const [first, last] = [month(model.from), month(model.to)];
   const rows: [string, string][] = [
-    ["Trips", stats.trips.toLocaleString(locale)],
+    ["Trips", totals.trips.toLocaleString(locale)],
     ["Places", stats.places.toLocaleString(locale)],
     ["Cities", model.cities.length.toLocaleString(locale)],
     ["Countries", model.countries.length.toLocaleString(locale)],
   ];
+  // Places and cities aren't tied to how someone got there.
+  if (only !== null) rows.length = 1;
   return (
     <Sign className={styles.summary}>
+      {only !== null && <p className={styles.picked}>{MODES[only].label}</p>}
       <p className={styles.country}>
         {first === last ? first : `${first} to ${last}`}
       </p>
@@ -100,34 +117,46 @@ function Summary({ model, frame, locale, unit }: { model: Model; frame: Frame; l
   );
 }
 
-/** The map key. Each way of travelling keeps its row, so the list doesn't jump about. */
-function ModeKey({ model, km, active, locale, unit }: {
+/** The map key, which also picks one way of travelling. Rows keep their place, so the list doesn't jump about. */
+function ModeKey({ model, km, active, only, onOnly, locale, unit }: {
   model: Model;
   km: Float64Array;
   active: number;
+  only: number | null;
+  onOnly: (mode: number | null) => void;
   locale: string;
   unit: Unit;
 }) {
   const totals = model.statsAt(model.clock.duration).byMode;
-  const used = MODES.map((mode, i) => ({ ...mode, i })).filter(({ i }) => totals[i] >= 1);
+  const used = MODES.map((mode, i) => ({ ...mode, i })).filter(({ i }) => totals[i] >= SHOWN_KM);
   used.sort((a, b) => totals[b.i] - totals[a.i]);
   return (
-    <ul className={styles.modes}>
-      {used.map(({ i, label, color }) => {
-        const d = distance(km[i], locale, unit);
-        return (
-          <li key={i} className={active === i ? styles.active : ""}>
-            <i
-              className={label === "Flight" ? styles.dashed : ""}
-              style={{ "--mode": color } as React.CSSProperties}
-            />
-            {label}
-            <span>
-              {d.value} {d.unit}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className={styles.modes} aria-label="Show one way of travelling">
+        {used.map(({ i, label, color }) => {
+          const d = distance(km[i], locale, unit);
+          const faded = only !== null && only !== i;
+          return (
+            <li key={i} className={`${active === i ? styles.active : ""} ${faded ? styles.faded : ""}`}>
+              <button aria-pressed={only === i} onClick={() => onOnly(only === i ? null : i)}>
+                <i
+                  className={label === "Flight" ? styles.dashed : ""}
+                  style={{ "--mode": color } as React.CSSProperties}
+                />
+                {label}
+                <span>
+                  {d.value} {d.unit}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {only !== null && (
+        <button className={styles.all} onClick={() => onOnly(null)}>
+          Show all
+        </button>
+      )}
+    </>
   );
 }
