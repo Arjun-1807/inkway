@@ -7,6 +7,7 @@ import { createReplay, UploadError, wakeServer } from "@/lib/api";
 import { deleteReplay, KEEP_DAYS, loadReplay, saveReplay } from "@/lib/store";
 import { DemoMap } from "./DemoMap";
 import { ExportGuide } from "./ExportGuide";
+import { Footer } from "./Footer";
 import { HeroName } from "./HeroName";
 import { Sign } from "./Sign";
 import styles from "./Landing.module.css";
@@ -16,7 +17,7 @@ type Status =
   | { step: "reading" | "drawing"; slow: boolean }
   | { step: "failed"; message: string };
 
-export function Landing() {
+export function Landing({ stars }: { stars: Promise<number | null> }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const busy = useRef(false);
@@ -90,115 +91,112 @@ export function Landing() {
   const working = status.step === "reading" || status.step === "drawing";
 
   return (
-    <main>
-      <section className={styles.hero}>
-        <DemoMap />
-        <div className={styles.panel}>
-          <HeroName />
-          <Sign className={styles.sign}>
-            <h1>See your year on a map</h1>
-            <p>Upload your Google Maps Timeline and watch everywhere you’ve been draw itself.</p>
-            <input
-              ref={input}
-              type="file"
-              accept=".json,application/json"
-              multiple
-              hidden
-              onChange={(e) => {
-                const files = [...(e.target.files ?? [])];
-                e.target.value = "";
-                void upload(files);
-              }}
-            />
-            <div aria-live="polite">
-              {working ? (
-                <div className={styles.working}>
-                  <div className={styles.road} aria-hidden />
-                  <p>{status.step === "reading" ? "Reading your file" : "Drawing your map"}</p>
-                  {status.slow && (
+    <>
+      <main>
+        <section className={styles.hero}>
+          <DemoMap />
+          <div className={styles.panel}>
+            <HeroName />
+            <Sign className={styles.sign}>
+              <h1>See your year on a map</h1>
+              <p>Upload your Google Maps Timeline and watch everywhere you’ve been draw itself.</p>
+              <input
+                ref={input}
+                type="file"
+                accept=".json,application/json"
+                multiple
+                hidden
+                onChange={(e) => {
+                  const files = [...(e.target.files ?? [])];
+                  e.target.value = "";
+                  void upload(files);
+                }}
+              />
+              <div aria-live="polite">
+                {working ? (
+                  <div className={styles.working}>
+                    <div className={styles.road} aria-hidden />
+                    <p>{status.step === "reading" ? "Reading your file" : "Drawing your map"}</p>
+                    {status.slow && (
+                      <p className={styles.small}>
+                        The server naps when nobody’s around. Waking it can take a minute.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <button className={styles.choose} onClick={() => input.current?.click()}>
+                      Choose Timeline file
+                    </button>
                     <p className={styles.small}>
-                      The server naps when nobody’s around. Waking it can take a minute.
+                      Or drop it anywhere on this page. <a href="#export">Where do I get the file?</a>
                     </p>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <button className={styles.choose} onClick={() => input.current?.click()}>
-                    Choose Timeline file
-                  </button>
-                  <p className={styles.small}>
-                    Or drop it anywhere on this page. <a href="#export">Where do I get the file?</a>
-                  </p>
-                </>
-              )}
-            </div>
-          </Sign>
-          {status.step === "failed" && (
-            <Sign tone="warning" className={styles.warning} role="alert">
-              <p>{status.message}</p>
+                  </>
+                )}
+              </div>
             </Sign>
-          )}
-          <p className={styles.caption}>
-            The map behind this is a made-up year in Lisbon.{" "}
-            <Link href="/map?sample">Explore the sample</Link>
-          </p>
-          {hasSaved && !working && (
+            {status.step === "failed" && (
+              <Sign tone="warning" className={styles.warning} role="alert">
+                <p>{status.message}</p>
+              </Sign>
+            )}
             <p className={styles.caption}>
-              Your last map is saved in this browser. <Link href="/map">Open it</Link> or{" "}
-              <button
-                className={styles.textButton}
-                onClick={() => void deleteReplay().then(() => setHasSaved(false))}
-              >
-                delete it
-              </button>
+              The map behind this is a made-up year in Lisbon.{" "}
+              <Link href="/map?sample">Explore the sample</Link>
             </p>
-          )}
-        </div>
-        {dragging && (
-          <div className={styles.drop}>
-            <Sign className={styles.dropSign}>Drop your Timeline file</Sign>
+            {hasSaved && !working && (
+              <p className={styles.caption}>
+                Your last map is saved in this browser for {KEEP_DAYS} days after upload. <Link href="/map">Open it</Link> or{" "}
+                <button
+                  className={styles.textButton}
+                  onClick={() => void deleteReplay().then(() => setHasSaved(false))}
+                >
+                  delete it
+                </button>
+              </p>
+            )}
           </div>
-        )}
-      </section>
+          {dragging && (
+            <div className={styles.drop}>
+              <Sign className={styles.dropSign}>Drop your Timeline file</Sign>
+            </div>
+          )}
+        </section>
 
-      <section id="export" className={styles.guide}>
-        <h2>Get your Timeline file</h2>
-        <p className={styles.lead}>
-          Google keeps your Timeline on your phone, so that’s where you export it. Timeline has to have been
-          switched on; it can’t show days it didn’t record.
-        </p>
-        <ExportGuide />
-        <p className={styles.note}>
-          Have an old Google Takeout? Select all the monthly files in Semantic Location History at once.
-        </p>
+        <section id="export" className={styles.guide}>
+          <h2>Get your Timeline file</h2>
+          <p className={styles.lead}>
+            Google keeps your Timeline on your phone, so that’s where you export it. Timeline has to have been
+            switched on; it can’t show days it didn’t record.
+          </p>
+          <ExportGuide />
+          <p className={styles.note}>
+            Have an old Google Takeout? Select all the monthly files in Semantic Location History at once.
+          </p>
 
-        <h2>What happens to your file</h2>
-        <ul className={styles.privacy}>
-          <li>
-            <strong>Most of it never leaves your device.</strong> Your browser first strips out Wi-Fi scans,
-            sensor readings and Google’s guesses about your habits.
-          </li>
-          <li>
-            <strong>Nothing is stored on the server.</strong> Your visits, trips and routes are sent over an
-            encrypted connection, turned into a map in memory, then dropped.
-          </li>
-          <li>
-            <strong>The finished map stays in this browser.</strong> There’s no account and no link that
-            someone else could open. You can delete it at any time. After {KEEP_DAYS} days it expires, and is
-            deleted the next time you open this site.
-          </li>
-          <li>
-            <strong>Map tiles come from OpenFreeMap.</strong> Like any online map, it can tell which areas
-            you’re looking at, but not whose trips they are.
-          </li>
-        </ul>
-      </section>
-
-      <footer className={styles.footer}>
-        City names from <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0). Map data ©{" "}
-        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Not affiliated with
-        Google.
-      </footer>
-    </main>
+          <h2>What happens to your file</h2>
+          <ul className={styles.privacy}>
+            <li>
+              <strong>Most of it never leaves your device.</strong> Your browser first strips out Wi-Fi scans,
+              sensor readings and Google’s guesses about your habits.
+            </li>
+            <li>
+              <strong>Nothing is stored on the server.</strong> Your visits, trips and routes are sent over an
+              encrypted connection, turned into a map in memory, then dropped.
+            </li>
+            <li>
+              <strong>The finished map stays in this browser.</strong> There’s no account and no link that
+              someone else could open. You can delete it at any time. After {KEEP_DAYS} days it expires, and is
+              deleted the next time you open this site.
+            </li>
+            <li>
+              <strong>Map tiles come from OpenFreeMap.</strong> Like any online map, it can tell which areas
+              you’re looking at, but not whose trips they are.
+            </li>
+          </ul>
+        </section>
+      </main>
+      <Footer stars={stars} />
+    </>
   );
 }

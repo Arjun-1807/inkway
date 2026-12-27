@@ -166,14 +166,6 @@
   color: var(--text);
 }
 
-.footer {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 0 clamp(1rem, 5vw, 4.5rem) 3rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
 @media (max-width: 899px) {
   .hero {
     align-items: flex-end;
