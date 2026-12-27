@@ -1,0 +1,5 @@
+/* The brand's own lettering. The map screen keeps Overpass, from globals.css. */
+.page {
+  --font: var(--font-bricolage), "Bricolage Grotesque", system-ui, sans-serif;
+  font-family: var(--font);
+}
