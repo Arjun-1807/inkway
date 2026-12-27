@@ -67,6 +67,11 @@ Then set `TIMELINE_CORS_ORIGINS` on the API to the address of the site. The othe
 Render's free plan sleeps when idle, and the next visitor waits up to a minute. The site wakes the
 API as soon as the page opens, which hides most of that wait.
 
+## Security policy
+
+`frontend/src/proxy.ts` sends a Content Security Policy that limits which scripts run and which
+servers the page can contact. Add any new outside service there, or the browser will block it.
+
 ## Keep your own export out of git
 
 `.gitignore` covers `Timeline*.json` in the project root and a `private/` folder. Tests and the

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Overpass } from "next/font/google";
+import { connection } from "next/server";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 
@@ -14,7 +15,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0c1430" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Render per request, so scripts get the nonce that proxy.ts puts in the security policy.
+  await connection();
   return (
     <html lang="en" data-scroll-behavior="smooth" className={overpass.variable}>
       <body>{children}</body>

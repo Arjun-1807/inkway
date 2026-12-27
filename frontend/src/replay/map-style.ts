@@ -1,6 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 
-/** Where map tiles and lettering come from. */
+/** Where map tiles and lettering come from. The security policy in proxy.ts allows it. */
 export const TILES = "https://tiles.openfreemap.org";
 
 /**
