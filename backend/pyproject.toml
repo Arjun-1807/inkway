@@ -1,0 +1,29 @@
+[project]
+name = "timeline-api"
+version = "0.1.0"
+description = "Turns a Google Timeline export into a compact, map-ready replay."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "orjson",
+    "pydantic-settings",
+    "tzdata",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = ["httpx2", "pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

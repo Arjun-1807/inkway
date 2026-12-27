@@ -1,0 +1,33 @@
+# --- Personal location data. Never commit a real export. ---
+/Timeline*.json
+/*.zip
+Records.json
+location-history*.json
+Semantic Location History/
+/private/
+# The original single-page prototype, which has real data baked in
+/year-map/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+
+# Env and editor
+.env
+.env.*
+!.env.example
+.vercel/
+.DS_Store
+.idea/
+.vscode/
