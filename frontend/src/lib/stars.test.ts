@@ -12,7 +12,7 @@ const answer = (fetch: () => Promise<Response>) => {
 it("reads the repo's stars", async () => {
   const mock = answer(async () => Response.json({ stargazers_count: 42 }));
   expect(await countStars()).toBe(42);
-  expect(mock.mock.calls[0]).toEqual(["https://api.github.com/repos/Arjun-1807/timeline", expect.anything()]);
+  expect(mock.mock.calls[0]).toEqual(["https://api.github.com/repos/Arjun-1807/inkway", expect.anything()]);
 });
 
 it.each([

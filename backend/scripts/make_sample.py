@@ -27,7 +27,7 @@ from app.parsing.common import km_between  # noqa: E402
 from app.replay import build_replay  # noqa: E402
 
 OUT = ROOT.parent / "frontend" / "public" / "sample.json"
-CACHE = Path(tempfile.gettempdir()) / "timeline-sample-routes.json"
+CACHE = Path(tempfile.gettempdir()) / "inkway-sample-routes.json"
 rng = random.Random(7)
 
 # Public landmarks and stations only.

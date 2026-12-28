@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { usesMiles, type Unit } from "@/lib/format";
 import { useLocale } from "./useLocale";
 
-const KEY = "timeline-unit";
+const KEY = "inkway-unit";
 const listeners = new Set<() => void>();
 /** Holds the choice when storage is blocked. */
 let chosen: Unit | null = null;
