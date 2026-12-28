@@ -68,7 +68,7 @@ changing it.
 `robots.txt`, `sitemap.xml` and `llms.txt` use the production address that Vercel provides. On another
 host, set `SITE_URL`, for example `https://example.com`.
 
-Then set `TIMELINE_CORS_ORIGINS` on the API to the address of the site. The other settings are in
+Then set `INKWAY_CORS_ORIGINS` on the API to the address of the site. The other settings are in
 `backend/.env.example`.
 
 Render's free plan sleeps when idle, and the next visitor waits up to a minute. The site wakes the

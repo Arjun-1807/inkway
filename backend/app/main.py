@@ -16,12 +16,12 @@ from .parsing import parse_export
 from .replay import build_replay
 from .schemas import ErrorResponse, Replay
 
-log = logging.getLogger("timeline")
+log = logging.getLogger("inkway")
 MB = 1024 * 1024
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="TIMELINE_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="INKWAY_", env_file=".env", extra="ignore")
 
     # Comma-separated origins allowed to call the API, or * for any.
     cors_origins: str = "http://localhost:3000"

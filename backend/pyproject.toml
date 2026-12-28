@@ -1,5 +1,5 @@
 [project]
-name = "timeline-api"
+name = "inkway-api"
 version = "0.1.0"
 description = "Turns a Google Timeline export into a compact, map-ready replay."
 requires-python = ">=3.12"

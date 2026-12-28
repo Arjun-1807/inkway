@@ -6,7 +6,7 @@ import type { Replay } from "@/replay/types";
  * deleted the next time the site is opened.
  * If storage is blocked (some private windows), it lasts until the tab closes.
  */
-const DB = "timeline";
+const DB = "inkway";
 const STORE = "replays";
 const KEY = "latest";
 export const KEEP_DAYS = 7;

@@ -1,12 +1,12 @@
 # Render blueprint for the API. The site itself goes on Vercel; see README.md.
 services:
   - type: web
-    name: timeline-api
+    name: inkway-api
     runtime: docker
     plan: free
     rootDir: backend
     healthCheckPath: /healthz
     envVars:
-      # The address of the site, e.g. https://timeline.vercel.app
-      - key: TIMELINE_CORS_ORIGINS
+      # The address of the site, e.g. https://inkway-kappa-coral.vercel.app
+      - key: INKWAY_CORS_ORIGINS
         sync: false
