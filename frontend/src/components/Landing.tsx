@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createReplay, UploadError, wakeServer } from "@/lib/api";
-import { deleteReplay, loadReplay, saveReplay } from "@/lib/store";
+import { deleteReplay, KEEP_DAYS, loadReplay, saveReplay } from "@/lib/store";
 import { DemoMap } from "./DemoMap";
 import { Sign } from "./Sign";
 import styles from "./Landing.module.css";
@@ -200,7 +200,8 @@ export function Landing() {
           </li>
           <li>
             <strong>The finished map stays in this browser.</strong> There’s no account and no link that
-            someone else could open. You can delete it at any time.
+            someone else could open. You can delete it at any time. After {KEEP_DAYS} days it expires, and is
+            deleted the next time you open this site.
           </li>
           <li>
             <strong>Map tiles come from OpenFreeMap.</strong> Like any online map, it can tell which areas

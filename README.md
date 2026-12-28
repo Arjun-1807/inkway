@@ -37,7 +37,8 @@ Open http://localhost:3000. The API runs on http://localhost:8008, with docs at 
    each stretch was travelled, repairs mislabelled flights, and finds city names and time zones
    from a bundled list. It stores nothing and logs only point counts.
 3. **The browser plays it** (`frontend/src/replay`). The replay is kept in IndexedDB so a refresh
-   doesn't need another upload.
+   doesn't need another upload. It expires after 7 days (`KEEP_DAYS` in `frontend/src/lib/store.ts`)
+   and is deleted the next time the site is opened.
 
 Inside `frontend/src/replay`:
 
@@ -66,6 +67,11 @@ Then set `TIMELINE_CORS_ORIGINS` on the API to the address of the site. The othe
 
 Render's free plan sleeps when idle, and the next visitor waits up to a minute. The site wakes the
 API as soon as the page opens, which hides most of that wait.
+
+## Security policy
+
+`frontend/src/proxy.ts` sends a Content Security Policy that limits which scripts run and which
+servers the page can contact. Add any new outside service there, or the browser will block it.
 
 ## Keep your own export out of git
 

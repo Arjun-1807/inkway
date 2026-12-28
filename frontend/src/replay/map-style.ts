@@ -1,5 +1,8 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 
+/** Where map tiles and lettering come from. The security policy in proxy.ts allows it. */
+export const TILES = "https://tiles.openfreemap.org";
+
 /**
  * A quiet night map, drawn from OpenFreeMap's OpenStreetMap tiles. No API key needed.
  * Kept to one hue so the only colour on screen is where someone went.
@@ -55,12 +58,12 @@ export const MAP_STYLE: StyleSpecification = {
   sources: {
     osm: {
       type: "vector",
-      url: "https://tiles.openfreemap.org/planet",
+      url: `${TILES}/planet`,
       attribution:
         '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     },
   },
-  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  glyphs: `${TILES}/fonts/{fontstack}/{range}.pbf`,
   layers: [
     { id: "land", type: "background", paint: { "background-color": LAND } },
     {

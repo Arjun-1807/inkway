@@ -2,13 +2,22 @@ import type { Replay } from "@/replay/types";
 
 /**
  * The last map is kept in this browser only, so a refresh doesn't mean uploading again.
+ * It expires KEEP_DAYS after the upload. A closed site can't run code, so the expired map is
+ * deleted the next time the site is opened.
  * If storage is blocked (some private windows), it lasts until the tab closes.
  */
 const DB = "timeline";
 const STORE = "replays";
 const KEY = "latest";
+export const KEEP_DAYS = 7;
 
-let current: Replay | null = null;
+interface Saved {
+  replay: Replay;
+  /** Epoch milliseconds. */
+  savedAt: number;
+}
+
+let current: Saved | null = null;
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -40,13 +49,19 @@ async function run<T>(mode: IDBTransactionMode, action: (s: IDBObjectStore) => I
 }
 
 export async function saveReplay(replay: Replay): Promise<void> {
-  current = replay;
-  await run("readwrite", (s) => s.put(replay, KEY));
+  const saved: Saved = { replay, savedAt: Date.now() };
+  current = saved;
+  await run("readwrite", (s) => s.put(saved, KEY));
 }
 
 export async function loadReplay(): Promise<Replay | null> {
-  current ??= await run<Replay | null>("readonly", (s) => s.get(KEY));
-  return current?.version === 1 ? current : null;
+  current ??= await run<Saved | null>("readonly", (s) => s.get(KEY));
+  if (!current) return null;
+  // Maps saved before expiry existed have no savedAt. Their age is unknown, so they go too.
+  const fresh = Date.now() - current.savedAt < KEEP_DAYS * 86_400_000;
+  if (fresh && current.replay.version === 1) return current.replay;
+  await deleteReplay();
+  return null;
 }
 
 export async function deleteReplay(): Promise<void> {
