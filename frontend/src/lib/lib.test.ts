@@ -64,8 +64,8 @@ describe("format", () => {
     expect([usesMiles("en-US"), usesMiles("en-GB"), usesMiles("en-IN"), usesMiles("de"), usesMiles("??")]).toEqual([
       true, true, false, false, false,
     ]);
-    expect(distance(5, "de")).toEqual({ value: "5", unit: "km" });
-    expect(distance(1000, "en-US")).toEqual({ value: "621", unit: "mi" });
+    expect(distance(5, "de", "km")).toEqual({ value: "5", unit: "km" });
+    expect(distance(1000, "en-US", "mi")).toEqual({ value: "621", unit: "mi" });
   });
 
   it("offers the last year first, but only for long histories", () => {

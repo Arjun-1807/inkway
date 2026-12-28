@@ -20,7 +20,7 @@ in vec4 info;   // playback start, playback end, colour, flight?
 in vec2 along;  // distance along the flight, world units
 uniform vec4 center;
 uniform vec2 screen;
-uniform float world, wrap, now, thickness, density;
+uniform float world, wrap, now, thickness, density, only;
 uniform vec3 palette[${MODES.length}];
 out vec3 color;
 out float alpha, across, halfWidth, dash, flying;
@@ -30,7 +30,8 @@ vec2 toPixels(vec4 p) {
 }
 
 void main() {
-  if (info.x > now) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); return; }
+  bool hidden = only >= 0.0 && abs(info.z - only) > 0.5;
+  if (hidden || info.x > now) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); return; }
   float done = clamp((now - info.x) / max(info.y - info.x, 1e-6), 0.0, 1.0);
   vec2 a = toPixels(from);
   vec2 b = mix(a, toPixels(to), done);
@@ -113,7 +114,10 @@ const DOT_FLOATS = 8;
 
 export interface Scene {
   now: number;
-  head: Point & { mode: number };
+  /** null: nobody on the move, just the routes. */
+  head: (Point & { mode: number }) | null;
+  /** Show only this way of travelling. */
+  only: number | null;
 }
 
 interface Program {
@@ -125,7 +129,7 @@ export class TrailLayer implements CustomLayerInterface {
   readonly id = "trails";
   readonly type = "custom" as const;
   readonly renderingMode = "2d" as const;
-  scene: Scene = { now: 0, head: { x: 0, y: 0, mode: STILL } };
+  scene: Scene = { now: 0, head: null, only: null };
 
   private map!: MapLibreMap;
   private gl!: WebGL2RenderingContext;
@@ -139,6 +143,7 @@ export class TrailLayer implements CustomLayerInterface {
   private headBuffer!: WebGLBuffer;
   private quad!: WebGLBuffer;
   private lineCount = 0;
+  private readonly linesByMode = new Float64Array(MODES.length);
   private dotCount = 0;
   private model: Model | null = null;
   private readonly palette = new Float32Array(MODES.flatMap((m) => rgb(m.color)));
@@ -176,7 +181,9 @@ export class TrailLayer implements CustomLayerInterface {
 
   private upload(model: Model): void {
     const data: number[] = [];
+    this.linesByMode.fill(0);
     const segment = (a: Point, b: Point, start: number, end: number, mode: number, s0 = 0, s1 = 0) => {
+      this.linesByMode[mode]++;
       data.push(...split(a), ...split(b), start, end, mode, mode === FLIGHT ? 1 : 0, s0, s1);
     };
     const { x, y, at, mode, count, flights } = model;
@@ -245,10 +252,12 @@ export class TrailLayer implements CustomLayerInterface {
     const center = project(lngLat.lat, lngLat.lng);
     const reach = width / 2 / world;
 
-    const { head } = scene;
-    const headData = new Float32Array([...split(head), 0, 0, head.mode, 1]);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.headBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, headData, gl.DYNAMIC_DRAW);
+    const { head, only } = scene;
+    if (head) {
+      const headData = new Float32Array([...split(head), 0, 0, head.mode, 1]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.headBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, headData, gl.DYNAMIC_DRAW);
+    }
 
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.STENCIL_TEST);
@@ -278,13 +287,15 @@ export class TrailLayer implements CustomLayerInterface {
     // Repeated trips build up to the solid colour of how they were made, never to white.
     bind(this.lines);
     gl.uniform1f(this.lines.uniform("thickness"), Math.max(1.2, Math.min(3, (zoom - 7) * 0.45)));
-    gl.uniform1f(this.lines.uniform("density"), density(this.lineCount));
+    gl.uniform1f(this.lines.uniform("density"), density(only === null ? this.lineCount : this.linesByMode[only]));
+    gl.uniform1f(this.lines.uniform("only"), only ?? -1);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     draw(this.lines, this.lineArray, this.lineCount);
 
     bind(this.dots);
-    draw(this.dots, this.dotArray, this.dotCount);
-    draw(this.dots, this.headArray, 1);
+    // Places belong to every way of getting there, so they only clutter a single one.
+    if (only === null) draw(this.dots, this.dotArray, this.dotCount);
+    if (head) draw(this.dots, this.headArray, 1);
     gl.bindVertexArray(null);
   }
 }

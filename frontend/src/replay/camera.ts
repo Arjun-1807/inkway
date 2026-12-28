@@ -1,6 +1,6 @@
 import { atLeast, emptyBounds, extend, lastAtOrBefore, nearestCopy, union, type Bounds } from "./geo";
 import type { Model } from "./model";
-import { STILL } from "./modes";
+import { FLIGHT, STILL } from "./modes";
 
 /** Centre of the screen in world units, and MapLibre zoom. */
 export interface View {
@@ -37,8 +37,10 @@ export const CLOSING_SECONDS = 2.5;
  *
  * Because the plan is fixed, the view depends only on the playback time. Seeking and
  * playing land on the same frame, and nothing drifts while the traveller stands still.
+ *
+ * With `only`, the closing shot fits that way of travelling instead of everything.
  */
-export function planShots(model: Model): Shot[] {
+export function planShots(model: Model, only: number | null = null): Shot[] {
   const { at, count, flights, clock } = model;
   const cores = coreBounds(model);
   const shots: Shot[] = [];
@@ -66,15 +68,29 @@ export function planShots(model: Model): Shot[] {
   }
   addGround(cursor, clock.duration);
 
-  const everything = emptyBounds();
-  for (let i = 0; i < count; i++) extend(everything, model.x[i], model.y[i]);
   shots.push({
     start: clock.duration,
     end: clock.duration + CLOSING_SECONDS,
-    bounds: atLeast(everything, 6 * KM),
+    bounds: atLeast(closingBounds(model, only), 6 * KM),
     flight: false,
   });
   return mergeSimilar(absorbShort(shots));
+}
+
+function closingBounds(model: Model, only: number | null): Bounds {
+  const bounds = emptyBounds();
+  const include = (i: number) => extend(bounds, model.x[i], model.y[i]);
+  if (only === FLIGHT) {
+    for (const { arc } of model.flights) for (const p of arc) extend(bounds, p.x, p.y);
+  } else if (only !== null) {
+    for (let i = 1; i < model.count; i++) {
+      if (model.mode[i] !== only) continue;
+      include(i - 1);
+      include(i);
+    }
+  }
+  if (!Number.isFinite(bounds.x0)) for (let i = 0; i < model.count; i++) include(i);
+  return bounds;
 }
 
 /** For each place lived in, the area most journeys fall inside. */

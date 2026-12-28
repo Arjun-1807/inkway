@@ -22,7 +22,14 @@ export interface Stats {
   places: number;
   days: number;
   byMode: Float64Array;
+  tripsByMode: Float64Array;
 }
+
+/** Distance and trips for one way of travelling, or for all of them. */
+export const totalsFor = (stats: Stats, only: number | null) =>
+  only === null
+    ? { km: stats.km, trips: stats.trips }
+    : { km: stats.byMode[only], trips: stats.tripsByMode[only] };
 
 export interface VisitedPlace {
   x: number;
@@ -62,7 +69,7 @@ export class Model {
   private readonly signs = new Map<number, Whereabouts>();
   private readonly times: Float64Array;
   private readonly tripEnds: number[] = [];
-  private readonly tripTotals: { km: number; byMode: Float64Array }[] = [];
+  private readonly tripTotals: Pick<Stats, "km" | "byMode" | "tripsByMode">[] = [];
   private readonly placeTimes: number[];
   private readonly zoneTimes: number[];
   private readonly whereTimes: number[];
@@ -146,14 +153,16 @@ export class Model {
 
     let km = 0;
     const byMode = new Float64Array(MODES.length);
+    const tripsByMode = new Float64Array(MODES.length);
     const trips = replay.trips
       .filter(([start, end]) => start >= this.from && end <= this.to)
       .sort((a, b) => a[1] - b[1]);
     for (const [, end, mode, distance] of trips) {
       km += distance;
       byMode[mode] += distance;
+      tripsByMode[mode]++;
       this.tripEnds.push(end);
-      this.tripTotals.push({ km, byMode: byMode.slice() });
+      this.tripTotals.push({ km, byMode: byMode.slice(), tripsByMode: tripsByMode.slice() });
     }
   }
 
@@ -254,7 +263,8 @@ export class Model {
   statsAt(seconds: number): Stats {
     const time = this.clock.toReal(seconds);
     const i = lastAtOrBefore(this.tripEnds, time);
-    const totals = this.tripTotals[i] ?? { km: 0, byMode: new Float64Array(MODES.length) };
+    const none = new Float64Array(MODES.length);
+    const totals = this.tripTotals[i] ?? { km: 0, byMode: none, tripsByMode: none };
     return {
       ...totals,
       trips: i + 1,

@@ -11,13 +11,15 @@ export function usesMiles(locale: string): boolean {
   }
 }
 
-export function distance(km: number, locale: string): { value: string; unit: "km" | "mi" } {
-  const miles = usesMiles(locale);
+export type Unit = "km" | "mi";
+
+export function distance(km: number, locale: string, unit: Unit): { value: string; unit: Unit } {
+  const miles = unit === "mi";
   const amount = miles ? km * 0.621371 : km;
   const digits = amount > 0 && amount < 10 ? 1 : 0;
   return {
     value: amount.toLocaleString(locale, { maximumFractionDigits: digits }),
-    unit: miles ? "mi" : "km",
+    unit,
   };
 }
 

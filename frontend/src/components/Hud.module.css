@@ -86,13 +86,50 @@
   border-radius: 10px;
   background: rgb(12 20 48 / 0.82);
   font-variant-numeric: tabular-nums;
+  pointer-events: auto;
 }
 
 .clean .key {
   margin-bottom: 1.25rem;
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2rem;
+  color: var(--muted);
+}
+
+.units {
+  display: flex;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.units button {
+  min-width: 2.4rem;
+  padding: 0.35rem 0.55rem 0.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.units button:hover {
+  color: var(--text);
+}
+
+.units [aria-pressed="true"],
+.units [aria-pressed="true"]:hover {
+  background: var(--text);
+  color: var(--water);
+}
+
 .total {
+  color: var(--text);
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.1;
@@ -111,13 +148,53 @@
   font-size: 0.9375rem;
 }
 
-.modes li {
+.modes button {
   display: grid;
-  grid-template-columns: 1.6rem 5.5rem 5rem;
+  grid-template-columns: 1.6rem 5.5rem 5.5rem;
   align-items: center;
   gap: 0.6rem;
+  width: calc(100% + 0.8rem);
+  margin-inline: -0.4rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   color: var(--muted);
-  line-height: 1.65;
+  line-height: 1.75;
+  text-align: left;
+}
+
+.modes button:hover,
+.modes [aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.modes button:focus-visible {
+  outline-offset: -3px;
+}
+
+.faded {
+  opacity: 0.5;
+}
+
+.faded:hover,
+.faded:focus-within {
+  opacity: 1;
+}
+
+.all {
+  margin-top: 0.5rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.picked {
+  font-weight: 700;
 }
 
 .modes span {
@@ -135,7 +212,7 @@
   background: repeating-linear-gradient(90deg, var(--mode) 0 6px, transparent 6px 9.5px);
 }
 
-.modes .active {
+.modes .active button {
   color: var(--text);
 }
 
@@ -167,12 +244,15 @@
     font-size: 0.8125rem;
     margin-top: 0.3rem;
   }
-  .modes li {
-    grid-template-columns: 1.2rem 4.6rem 4rem;
-    line-height: 1.5;
+  .modes button {
+    grid-template-columns: 1.2rem 4.6rem 4.6rem;
+    line-height: 1.75rem;
   }
-  /* Room for the few that matter; the summary still counts everything. */
-  .modes li:nth-child(n + 6) {
-    display: none;
+  /* Room for the few that matter. The rest are a scroll away. */
+  .modes {
+    max-height: 8.25rem;
+    padding-inline: 0.4rem;
+    margin-inline: -0.4rem;
+    overflow-y: auto;
   }
 }
