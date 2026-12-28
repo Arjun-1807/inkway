@@ -1,0 +1,146 @@
+.footer {
+  position: relative;
+  overflow: hidden;
+  padding: 3rem 1rem 1.5rem;
+  border-top: 1px solid var(--land);
+}
+
+.wordmark {
+  --x: 50%;
+  --y: 50%;
+  position: relative;
+  user-select: none;
+}
+
+.wordmark svg {
+  display: block;
+  width: 100%;
+  font-family: var(--font);
+  /* The widths in Footer.tsx were measured at this optical size */
+  font-variation-settings: "opsz" 96;
+  -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.12));
+  mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.12));
+}
+
+.outline {
+  fill: var(--water);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  stroke-dasharray: 1600;
+  stroke-dashoffset: 1600;
+}
+
+.seen .outline {
+  animation: ink 3.5s ease-in-out forwards;
+}
+
+@keyframes ink {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.wordmark .spotlight {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  -webkit-mask-image: radial-gradient(circle clamp(6rem, 18vw, 16rem) at var(--x) var(--y), #000, transparent);
+  mask-image: radial-gradient(circle clamp(6rem, 18vw, 16rem) at var(--x) var(--y), #000, transparent);
+  transition: opacity 0.4s;
+}
+
+@media (hover: hover) {
+  .wordmark:hover .spotlight {
+    opacity: 0.75;
+  }
+}
+
+.base {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.credits {
+  max-width: 34rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.star {
+  flex: none;
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--land);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.star:hover {
+  border-color: var(--warning);
+  background: var(--raised);
+}
+
+.star svg {
+  flex: none;
+  width: 1.15rem;
+}
+
+.label,
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem 0.6rem 1rem;
+}
+
+.count {
+  gap: 0.35rem;
+  padding: 0.6rem 1rem 0.6rem 0.8rem;
+  border-left: 1px solid var(--line);
+  background: rgb(255 197 61 / 0.1);
+  font-variant-numeric: tabular-nums;
+}
+
+.count svg {
+  color: var(--warning);
+  transition: transform 0.5s;
+}
+
+.star:hover .count svg {
+  transform: rotate(72deg) scale(1.15);
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Once there's room, sits under the letters and stops short of the tail of the y. */
+@media (min-width: 60rem) {
+  .base {
+    /* From the foot of the letters to the end of the tail, in the 1000 wide box of the name */
+    --unit: calc((100vw - 2rem) / 1000);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: calc(56 * var(--unit));
+    margin: calc(-56 * var(--unit)) calc(182 * var(--unit)) 0 calc(6 * var(--unit));
+  }
+}

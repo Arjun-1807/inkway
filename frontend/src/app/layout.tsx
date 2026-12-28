@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Overpass } from "next/font/google";
 import { connection } from "next/server";
+import { BRAND } from "@/lib/brand";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 
-// Overpass descends from Highway Gothic, the lettering on road signs.
+// Overpass descends from Highway Gothic, the lettering on road signs. The landing page has its own.
 const overpass = Overpass({ subsets: ["latin", "latin-ext"], variable: "--font-overpass" });
 
 export const metadata: Metadata = {
-  title: "Timeline: see your year on a map",
+  title: `${BRAND}: see your year on a map`,
   description:
     "Upload your Google Maps Timeline and watch everywhere you've been draw itself on a map. Nothing is stored.",
 };

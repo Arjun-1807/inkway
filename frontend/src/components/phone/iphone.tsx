@@ -436,7 +436,7 @@ function Safari({ drawing }: { drawing?: boolean }) {
       <rect x={16} y={734} width={361} height={44} rx={22} fill="#1f2b52" />
       <Glyph name="lock" x={42} y={755} size={17} color="#a3b0d9" />
       <Text x={W / 2} y={762} size={16} fill="#edf1fb" anchor="middle">
-        Timeline
+        Inkway
       </Text>
       {(["back", "forward", "share", "bookmark", "tabs"] as const).map((name, i) => (
         <Glyph key={name} name={name} x={40 + i * 78} y={802} size={23} color="#a3b0d9" />
