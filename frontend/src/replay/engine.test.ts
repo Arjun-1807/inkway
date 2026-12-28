@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { gifMoments } from "./record";
 import { blend, Camera, CLOSING_SECONDS, planShots, type Viewport } from "./camera";
 import { flightArc, lastAtOrBefore, nearestCopy, project, unproject } from "./geo";
 import { Model, totalsFor } from "./model";
@@ -28,6 +29,15 @@ describe("geo", () => {
     const arc = flightArc(35.55, 139.78, 33.94, -118.4);
     expect(arc[arc.length - 1].x - arc[0].x).toBeGreaterThan(0.2);
     expect(arc[arc.length - 1].x - arc[0].x).toBeLessThan(0.35);
+  });
+});
+
+describe("gif", () => {
+  it.each([3, 14.5, 66, 200])("covers a %s second replay from start to end", (duration) => {
+    const moments = gifMoments(duration);
+    expect(moments[0]).toBe(0);
+    expect(moments.at(-1)).toBeCloseTo(duration);
+    expect(moments.length).toBeLessThanOrEqual(160);
   });
 });
 
@@ -93,13 +103,14 @@ describe("model", () => {
 
 describe("showing one way of travelling", () => {
   const FOOT = 0;
-  const open = () => {
+  const open = (recording = false) => {
     let frame!: Frame;
     const container = { clientWidth: 1280, clientHeight: 720 } as HTMLElement;
     const player = new Player({
       container,
       replay: sample,
       interactive: false,
+      recording,
       padding: () => wide.padding,
       onFrame: (f) => (frame = f),
       onError: () => {},
@@ -128,6 +139,12 @@ describe("showing one way of travelling", () => {
     player.seek(player.duration);
     player.setOnly(FLIGHT);
     expect(frame()).toMatchObject({ only: FLIGHT, overview: true, ended: true });
+  });
+
+  it("records from an empty map, not from the overview", () => {
+    const { player, frame } = open(true);
+    player.setOnly(FOOT);
+    expect(frame().overview).toBe(false);
   });
 
   it("goes back to everything when the new dates have none of it", () => {

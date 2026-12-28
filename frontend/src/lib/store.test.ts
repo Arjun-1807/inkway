@@ -33,6 +33,16 @@ it("deletes an expired map instead of just hiding it", async () => {
   expect(await (await openPage()).loadReplay()).toBeNull();
 });
 
+it("says whether a map was really deleted", async () => {
+  const page = await openPage();
+  await page.saveReplay(replay);
+  expect(await page.deleteReplay()).toBe(true);
+  expect(await (await openPage()).loadReplay()).toBeNull();
+  vi.stubGlobal("indexedDB", undefined);
+  expect(await page.deleteReplay()).toBe(false);
+  vi.unstubAllGlobals();
+});
+
 it("expires a map in a tab that stayed open", async () => {
   const page = await openPage();
   await page.saveReplay(replay);

@@ -8,6 +8,7 @@ import type { Replay } from "./types";
 
 /** Ways of travelling that cover less than this aren't listed. */
 export const SHOWN_KM = 1;
+const CAPTURE_TIMEOUT_MS = 8000;
 
 export interface Frame {
   seconds: number;
@@ -32,6 +33,8 @@ export interface PlayerOptions {
   replay: Replay;
   range?: [number, number];
   interactive: boolean;
+  /** Draw for capture(): the same size on every screen, with no fades to wait for. */
+  recording?: boolean;
   padding: () => Viewport["padding"];
   onFrame: (frame: Frame) => void;
   onError: (message: string) => void;
@@ -78,7 +81,7 @@ export class Player {
   }
 
   async start(): Promise<void> {
-    const { container, interactive, onError } = this.options;
+    const { container, interactive, recording, onError } = this.options;
     const maplibre = await import("maplibre-gl");
     if (this.destroyed) return;
     maplibre.setWorkerUrl(new URL("/maplibre/maplibre-gl-worker.mjs", location.href).href);
@@ -95,7 +98,8 @@ export class Player {
         pitchWithRotate: false,
         dragRotate: false,
         maxPitch: 0,
-        fadeDuration: 150,
+        fadeDuration: recording ? 0 : 150,
+        ...(recording && { pixelRatio: 1 }),
       });
     } catch {
       onError("Your browser can't draw this map. Turn on hardware acceleration, or try another browser.");
@@ -178,6 +182,44 @@ export class Player {
     this.draw();
   }
 
+  /**
+   * Show one moment, wait for its map tiles, and pass the canvas to `read`. The browser clears
+   * the canvas right after drawing, so `read` has to copy it before returning.
+   */
+  capture(seconds: number, signal: AbortSignal, read: (canvas: HTMLCanvasElement) => void): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const { map } = this;
+      if (!map || signal.aborted) return reject(new Error("Recording stopped."));
+      const stop = () => {
+        clearTimeout(timer);
+        map.off("idle", take);
+        map.off("render", take);
+        signal.removeEventListener("abort", abort);
+      };
+      const take = () => {
+        stop();
+        try {
+          read(map.getCanvas());
+          resolve();
+        } catch (e) {
+          reject(e);
+        }
+      };
+      const abort = () => {
+        stop();
+        reject(new Error("Recording stopped."));
+      };
+      // On a poor connection, a frame with a tile missing beats never finishing.
+      const timer = setTimeout(() => {
+        map.on("render", take);
+        map.triggerRepaint();
+      }, CAPTURE_TIMEOUT_MS);
+      signal.addEventListener("abort", abort);
+      map.on("idle", take);
+      this.seek(seconds);
+    });
+  }
+
   follow(): void {
     this.following = true;
     this.draw();
@@ -230,7 +272,7 @@ export class Player {
   private draw(): void {
     const { model, seconds, only } = this;
     // Before playing there are no trails yet, so show all of the chosen ones at once.
-    const preview = only !== null && seconds === 0 && !this.playing;
+    const preview = only !== null && seconds === 0 && !this.playing && !this.options.recording;
     const end = this.duration;
     const clamped = Math.min(seconds, model.clock.duration);
     const head = model.headAt(clamped);

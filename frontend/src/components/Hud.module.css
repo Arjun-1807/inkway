@@ -230,6 +230,10 @@
   .place .city {
     font-size: 1.5rem;
   }
+  /* Clear of the share button */
+  .summary {
+    max-width: calc(100cqw - 5.25rem);
+  }
   .date {
     font-size: 1.875rem;
   }

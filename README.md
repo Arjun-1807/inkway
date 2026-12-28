@@ -77,6 +77,13 @@ Click a row in the map key to show only those routes, and click it again to show
 playing, it shows all of them at once. The km and mi buttons in the key change every distance, and
 the choice is remembered in the browser.
 
+## Sharing and deleting
+
+The share icon appears at the top right once the replay has finished. It asks for consent, then
+records the whole replay for the chosen dates as a GIF (`frontend/src/replay/record.ts`). It's made
+in the browser and handed to the device's share sheet or saved. Long replays are sped up to about
+16 seconds. **Delete map** removes the saved map.
+
 ## Security policy
 
 `frontend/src/proxy.ts` sends a Content Security Policy that limits which scripts run and which

@@ -64,9 +64,11 @@ export async function loadReplay(): Promise<Replay | null> {
   return null;
 }
 
-export async function deleteReplay(): Promise<void> {
+/** Whether the browser confirmed it. */
+export async function deleteReplay(): Promise<boolean> {
   current = null;
-  await run("readwrite", (s) => s.delete(KEY));
+  // A finished delete gives undefined. Only a failure gives null.
+  return (await run("readwrite", (s) => s.delete(KEY))) !== null;
 }
 
 export async function loadSample(): Promise<Replay> {
