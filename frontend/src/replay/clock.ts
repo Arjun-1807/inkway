@@ -80,8 +80,8 @@ export interface Hold {
   seconds: number;
 }
 
-/** The pace for two people: quick while they're apart, with time held for what matters. Holds may overlap. */
-export function duoClock({ start, end, holds, weight }: Omit<ClockInput, "flights"> & { holds: Hold[] }): Clock {
+/** The pace for people sharing a map: quick while they're apart, with time held for what matters. Holds may overlap. */
+export function groupClock({ start, end, holds, weight }: Omit<ClockInput, "flights"> & { holds: Hold[] }): Clock {
   const real = cutsBetween(start, end, holds.flatMap((h) => [h.start, h.end]));
   const weights = real.slice(1).map((to, i) => ((to - real[i]) / HOUR) * weight(real[i]));
   const total = weights.reduce((sum, w) => sum + w, 0) || 1;

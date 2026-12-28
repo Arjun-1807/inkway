@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Camera, CLOSING_SECONDS, type Viewport } from "./camera";
-import { DuoPlayer, planDuo, soFar, type DuoFrame } from "./duo";
+import { GroupPlayer, planGroup, soFar, type GroupFrame } from "./group";
 import { nearestCopy } from "./geo";
 import { FLIGHT, STILL } from "./modes";
 import { align, findTogether, Track } from "./together";
@@ -52,8 +52,8 @@ function person(home: Spot, visits: [from: number, to: number, where: Spot][], d
 }
 
 const compare = (a: Replay, b: Replay) => {
-  const [x, y] = align(a, b)!;
-  return findTogether(new Track(x), new Track(y), 0, x.end);
+  const [x, y] = align([a, b])!.map((m) => m.replay);
+  return findTogether([new Track(x), new Track(y)], 0, x.end);
 };
 
 describe("finding time together", () => {
@@ -63,7 +63,7 @@ describe("finding time together", () => {
     expect(t.hours).toBeCloseTo(2, 0);
     expect(t.days).toBe(1);
     expect(t.moments[0].cities[0].name).toBe("Town");
-    expect(t.everyday).toBeNull();
+    expect(t.pairs[0].everyday).toBeNull();
   });
 
   it("isn't fooled by the same place at different times", () => {
@@ -93,7 +93,7 @@ describe("finding time together", () => {
   it("keeps an office they share out of the list of occasions", () => {
     const work = Array.from({ length: 10 }, (_, d): [number, number, Spot] => [d * 24 + 9, d * 24 + 17, CAFE]);
     const t = compare(person(HOME_A, [...work, [300, 303, north(CAFE, 5)]]), person(HOME_B, [...work, [300, 303, north(CAFE, 5)]]));
-    expect(t.everyday).toEqual({ days: 10, places: 1 });
+    expect(t.pairs[0].everyday).toEqual({ days: 10, places: 1 });
     expect(t.moments).toHaveLength(1);
     expect(t.moments[0].from).toBeCloseTo(300 * HOUR, -3);
   });
@@ -134,11 +134,51 @@ describe("finding time together", () => {
   });
 });
 
-describe("lining two replays up", () => {
+describe("more than two people", () => {
+  const all = (...people: Replay[]) => {
+    const members = align(people)!;
+    return findTogether(members.map((m) => new Track(m.replay)), 0, members[0].replay.end);
+  };
+  const HOME_C: Spot = [10.4, 20.4];
+
+  it("makes one occasion of one evening, and counts its hours once", () => {
+    const t = all(person(HOME_A, [[30, 34, CAFE]]), person(HOME_B, [[30, 34, CAFE]]), person(HOME_C, [[30.5, 34, CAFE]]));
+    expect(t.moments).toHaveLength(1);
+    expect(t.moments[0].people).toEqual([0, 1, 2]);
+    expect(t.hours).toBeCloseTo(4, 0);
+    expect(t.pairs).toHaveLength(3);
+    expect(t.pairs[0].people).toEqual([0, 1]);
+  });
+
+  it("doesn't say someone was there all week when they came to dinner", () => {
+    const t = all(person(HOME_A, [[100, 200, BEACH]]), person(HOME_B, [[100, 200, BEACH]]), person(HOME_C, [[150, 153, BEACH]]));
+    expect(t.moments.map((m) => m.people)).toEqual([[0, 1], [0, 1, 2]]);
+    expect(t.hours).toBeCloseTo(100, 0);
+  });
+
+  it("keeps two separate evenings separate", () => {
+    const D = person([10.6, 20.6], [[30, 34, BEACH]]);
+    const t = all(person(HOME_A, [[30, 34, CAFE]]), person(HOME_B, [[30, 34, CAFE]]), person(HOME_C, [[30, 34, BEACH]]), D);
+    expect(t.moments.map((m) => m.people)).toEqual(expect.arrayContaining([[0, 1], [2, 3]]));
+    expect(t.moments).toHaveLength(2);
+  });
+
+  it("covers dates that only some of them share", () => {
+    const late = { ...person(HOME_C, [[30, 34, CAFE]]), start: EPOCH + 10 * DAY };
+    const members = align([person(HOME_A, [[270, 274, CAFE]]), person(HOME_B, [], 5), late])!;
+    expect(members[0].replay.end).toBe(20 * DAY);
+    expect(members[1].to).toBe(5 * DAY);
+    expect(members[2].from).toBe(10 * DAY);
+    const t = findTogether(members.map((m) => new Track(m.replay)), 0, 20 * DAY);
+    expect(t.pairs.map((p) => p.people)).toEqual([[0, 2]]);
+  });
+});
+
+describe("lining replays up", () => {
   it("counts both from the first day they share", () => {
     const a = person(HOME_A, [[130, 134, CAFE]]);
     const early = { ...person(HOME_B, [[130 + 48, 134 + 48, CAFE]]), start: EPOCH - 2 * DAY };
-    const [x, y] = align(a, early)!;
+    const [x, y] = align([a, early])!.map((m) => m.replay);
     expect(x.start).toBe(y.start);
     expect(x.end).toBe(18 * DAY);
     expect(compare(a, early).hours).toBeCloseTo(4, 0);
@@ -146,15 +186,16 @@ describe("lining two replays up", () => {
   });
 
   it("gives up when they share no dates", () => {
-    expect(align(person(HOME_A, []), { ...person(HOME_B, []), start: EPOCH + 40 * DAY })).toBeNull();
+    expect(align([person(HOME_A, []), { ...person(HOME_B, []), start: EPOCH + 40 * DAY }])).toBeNull();
   });
 });
 
 describe("the sample pair", () => {
   const load = (name: string): Replay => JSON.parse(readFileSync(new URL(`../../public/${name}.json`, import.meta.url), "utf8"));
-  const pair = align(load("sample"), load("sample-friend"))!;
-  const tracks: [Track, Track] = [new Track(pair[0]), new Track(pair[1])];
-  const { models, together, featured, shots } = planDuo(tracks, 0, pair[0].end);
+  const members = align([load("sample"), load("sample-friend")])!;
+  const { end } = members[0].replay;
+  const tracks = members.map((m) => new Track(m.replay));
+  const { models, together, featured, shots } = planGroup(tracks, 0, end);
   const [a, b] = models;
   const wide: Viewport = { width: 1280, height: 720, padding: { top: 50, right: 60, bottom: 130, left: 370 } };
   const tall: Viewport = { width: 400, height: 720, padding: { top: 190, right: 20, bottom: 235, left: 20 } };
@@ -166,7 +207,7 @@ describe("the sample pair", () => {
   });
 
   it("finds the same whoever is added first", () => {
-    const swapped = findTogether(tracks[1], tracks[0], 0, pair[0].end);
+    const swapped = findTogether([tracks[1], tracks[0]], 0, end);
     expect(swapped.hours).toBeCloseTo(together.hours, 5);
     expect(swapped.moments).toHaveLength(together.moments.length);
   });
@@ -179,9 +220,9 @@ describe("the sample pair", () => {
   });
 
   it("adds up as it plays", () => {
-    expect(soFar(together, 0)).toEqual({ hours: 0, km: 0 });
-    expect(soFar(together, pair[0].end).hours).toBeCloseTo(together.hours, 6);
-    expect(soFar(together, pair[0].end).km).toBeCloseTo(together.km, 6);
+    expect(soFar(together.shared, 0)).toEqual({ hours: 0, km: 0 });
+    expect(soFar(together.shared, end).hours).toBeCloseTo(together.hours, 6);
+    expect(soFar(together.shared, end).km).toBeCloseTo(together.km, 6);
   });
 
   it("covers the whole time with shots", () => {
@@ -213,10 +254,10 @@ describe("the sample pair", () => {
   });
 
   it("reports the occasion on screen, then the end", () => {
-    let frame!: DuoFrame;
-    const player = new DuoPlayer({
+    let frame!: GroupFrame;
+    const player = new GroupPlayer({
       container: { clientWidth: 1280, clientHeight: 720 } as HTMLElement,
-      replays: pair,
+      members,
       interactive: false,
       padding: () => wide.padding,
       onFrame: (f) => (frame = f),

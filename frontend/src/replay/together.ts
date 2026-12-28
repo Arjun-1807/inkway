@@ -121,8 +121,12 @@ export class Track {
   }
 }
 
-/** One unbroken stretch in the same place, or on the same journey, at the same time. */
+/** Two people, by their place in the list. */
+export type Two = [number, number];
+
+/** One unbroken stretch that two people spent in the same place, or on the same journey. */
 export interface Meeting {
+  people: Two;
   from: number;
   to: number;
   /** Distance covered together. */
@@ -139,6 +143,8 @@ export interface Meeting {
 
 /** Meetings that belong together, such as a weekend away. */
 export interface Moment {
+  /** Everyone who was there, in order. */
+  people: number[];
   from: number;
   to: number;
   meetings: Meeting[];
@@ -153,6 +159,7 @@ export interface Moment {
 
 /** Close, but never in the same place that day. */
 export interface NearMiss {
+  people: Two;
   /** When they were closest. */
   time: number;
   /** How long they stayed close. */
@@ -164,13 +171,33 @@ export interface NearMiss {
   city: City | null;
 }
 
+/** How much two people shared. */
+export interface PairTotal {
+  people: Two;
+  hours: number;
+  km: number;
+  days: number;
+  /** How much of it was at places they share all the time. */
+  everyday: { days: number; places: number } | null;
+}
+
+/** A stretch when at least two people were together, whoever they were. */
+export interface Shared {
+  from: number;
+  to: number;
+  km: number;
+}
+
 export interface Together {
+  /** Between every two people, in date order. */
   meetings: Meeting[];
   /** Occasions, in date order. Places shared all the time are left to `everyday`. */
   moments: Moment[];
-  everyday: { days: number; places: number } | null;
+  shared: Shared[];
+  /** Most time first. Pairs who never met are left out. */
+  pairs: PairTotal[];
   nearMisses: NearMiss[];
-  /** The closest they came, for two people who never met. */
+  /** The closest any two came, for people who never met. */
   closest: NearMiss | null;
   hours: number;
   km: number;
@@ -178,23 +205,53 @@ export interface Together {
 }
 
 /**
- * Find when two people were in the same place at the same time. Both replays must count time
- * from the same start (see `align`). Phones can be a street out, so this says "same place, same
- * time", not that they met.
+ * Find when people were in the same place at the same time. All replays must count time from the
+ * same start (see `align`). Phones can be a street out, so this says "same place, same time", not
+ * that they met.
  */
-export function findTogether(a: Track, b: Track, from: number, to: number): Together {
+export function findTogether(tracks: Track[], from: number, to: number): Together {
+  const times: number[] = [];
+  for (let time = from; time <= to; time += STEP) times.push(time);
+  const fixes = tracks.map((track) => times.map((time) => track.at(time)));
+
+  const found = tracks.flatMap((_, i) =>
+    tracks.slice(i + 1).map((_, k) => comparePair(tracks, fixes, times, [i, i + 1 + k], to)),
+  );
+  const meetings = found.flatMap((f) => f.meetings).sort((a, b) => a.from - b.from);
+  const shared = shareOut(meetings);
+  return {
+    meetings,
+    moments: mergeMoments(tracks[0], found.flatMap((f) => f.moments)),
+    shared,
+    pairs: found
+      .filter((f) => f.meetings.length)
+      .map((f) => f.total)
+      .sort((a, b) => b.hours - a.hours),
+    nearMisses: pickNearMisses(tracks, found.flatMap((f) => f.nearMisses)),
+    closest: found.reduce<NearMiss | null>((best, { closest: c }) => (c && (!best || c.km < best.km) ? c : best), null),
+    hours: shared.reduce((sum, s) => sum + (s.to - s.from) / HOUR, 0),
+    km: shared.reduce((sum, s) => sum + s.km, 0),
+    days: daysOf(tracks[0], shared).size,
+  };
+}
+
+function comparePair(tracks: Track[], fixes: (Fix | null)[][], times: number[], people: Two, to: number) {
+  const [a, b] = people.map((i) => tracks[i]);
+  const [ps, qs] = people.map((i) => fixes[i]);
   const same: number[] = [];
   const near: { time: number; km: number }[] = [];
   let closest: { time: number; km: number } | null = null;
 
-  for (let time = from; time <= to; time += STEP) {
-    const p = a.at(time);
-    const q = b.at(time);
+  for (const [i, time] of times.entries()) {
+    const p = ps[i];
+    const q = qs[i];
     if (!p || !q) continue;
     if (p.flight >= 0 || q.flight >= 0) {
       if (sameFlight(a, b, p.flight, q.flight)) same.push(time);
       continue;
     }
+    // Too far north or south to matter, whatever the longitude.
+    if (closest && Math.abs(p.lat - q.lat) * 110 > Math.max(closest.km, MAX_SLACK_KM)) continue;
     const km = kmBetween(p.lat, p.lng, q.lat, q.lng);
     const slack = Math.min(MAX_SLACK_KM, Math.min(p.kmh, q.kmh) * SLACK_HOURS);
     if (km <= Math.max(SAME_SPOT_KM, slack)) same.push(time);
@@ -203,21 +260,38 @@ export function findTogether(a: Track, b: Track, from: number, to: number): Toge
   }
 
   const meetings = joinUp(same, BRIDGE, to)
-    .map(([start, end]) => describe(a, b, start, end))
+    .map(([start, end]) => describe(a, b, people, start, end))
     .filter((m) => m.to - m.from >= (m.riding ? MIN_RIDE : MIN_MEETING));
   const everydayPlaces = markEveryday(a, meetings);
   const everyday = meetings.filter((m) => m.everyday);
-
-  return {
-    meetings,
-    moments: groupMoments(a, meetings.filter((m) => !m.everyday)),
-    everyday: everyday.length ? { days: daysOf(a, everyday).size, places: everydayPlaces } : null,
-    nearMisses: findNearMisses(a, b, near, meetings),
-    closest: closest && spot(a, closest, closest.time, closest.time),
+  const total: PairTotal = {
+    people,
     hours: meetings.reduce((sum, m) => sum + (m.to - m.from) / HOUR, 0),
     km: meetings.reduce((sum, m) => sum + m.km, 0),
     days: daysOf(a, meetings).size,
+    everyday: everyday.length ? { days: daysOf(a, everyday).size, places: everydayPlaces } : null,
   };
+  return {
+    meetings,
+    total,
+    moments: groupMoments(a, meetings.filter((m) => !m.everyday)),
+    nearMisses: findNearMisses(a, people, near, meetings),
+    closest: closest && spot(a, people, closest, closest.time, closest.time),
+  };
+}
+
+/** Overlapping meetings happen once, however many people were at them. */
+function shareOut(meetings: Meeting[]): Shared[] {
+  const groups: { from: number; to: number; km: Map<string, number> }[] = [];
+  for (const m of meetings) {
+    const last = groups[groups.length - 1];
+    const group = last && m.from <= last.to ? last : { from: m.from, to: m.to, km: new Map<string, number>() };
+    if (group !== last) groups.push(group);
+    group.to = Math.max(group.to, m.to);
+    const pair = m.people.join();
+    group.km.set(pair, (group.km.get(pair) ?? 0) + m.km);
+  }
+  return groups.map(({ from, to, km }) => ({ from, to, km: Math.max(...km.values()) }));
 }
 
 /** Phones on one plane lose signal and find it again at different times, so compare the ends. */
@@ -242,7 +316,7 @@ function joinUp(times: number[], bridge: number, limit: number): [number, number
   return out;
 }
 
-function describe(a: Track, b: Track, from: number, to: number): Meeting {
+function describe(a: Track, b: Track, people: Two, from: number, to: number): Meeting {
   // The spot where they spent the most time standing still.
   const spots = new Map<string, { time: number; lat: number; lng: number; n: number }>();
   let still = 0;
@@ -267,6 +341,7 @@ function describe(a: Track, b: Track, from: number, to: number): Meeting {
   }
   const { time, lat, lng } = best;
   return {
+    people,
     from,
     to,
     km: Math.min(a.kmBy(to) - a.kmBy(from), b.kmBy(to) - b.kmBy(from)),
@@ -279,9 +354,9 @@ function describe(a: Track, b: Track, from: number, to: number): Meeting {
   };
 }
 
-const daysOf = (track: Track, meetings: Meeting[]): Set<number> => {
+const daysOf = (track: Track, stretches: { from: number; to: number }[]): Set<number> => {
   const days = new Set<number>();
-  for (const { from, to } of meetings) {
+  for (const { from, to } of stretches) {
     for (let day = track.dayOf(from); day <= track.dayOf(to); day++) days.add(day);
   }
   return days;
@@ -310,28 +385,56 @@ function groupMoments(track: Track, meetings: Meeting[]): Moment[] {
     if (last && m.from - last.to <= (m.away && last.away ? 16 : 3) * HOUR) group.push(m);
     else groups.push([m]);
   }
-  return groups.map((group) => {
-    const cities = new Map<City, number>();
-    for (const m of group) if (m.city) cities.set(m.city, (cities.get(m.city) ?? 0) + (m.riding ? 0.01 : 1) * (m.to - m.from));
-    return {
-      from: group[0].from,
-      to: group[group.length - 1].to,
-      meetings: group,
-      hours: group.reduce((sum, m) => sum + (m.to - m.from) / HOUR, 0),
-      km: group.reduce((sum, m) => sum + m.km, 0),
-      days: daysOf(track, group).size,
-      cities: [...cities].sort((x, y) => y[1] - x[1]).map(([city]) => city),
-      away: group.some((m) => m.away),
-    };
-  });
+  return groups.map((group) => momentOf(track, group));
 }
 
-function spot(track: Track, { time, km }: { time: number; km: number }, from: number, to: number): NearMiss {
+function momentOf(track: Track, meetings: Meeting[]): Moment {
+  const cities = new Map<string, { city: City; time: number }>();
+  for (const { city, riding, from, to } of meetings) {
+    if (!city) continue;
+    const key = `${city.name}/${city.country}`;
+    const entry = cities.get(key) ?? { city, time: 0 };
+    // Passing through on the way counts for next to nothing.
+    entry.time += (riding ? 0.01 : 1) * (to - from);
+    cities.set(key, entry);
+  }
+  const shared = shareOut(meetings);
+  return {
+    people: [...new Set(meetings.flatMap((m) => m.people))].sort((a, b) => a - b),
+    from: meetings[0].from,
+    to: Math.max(...meetings.map((m) => m.to)),
+    meetings,
+    hours: shared.reduce((sum, s) => sum + (s.to - s.from) / HOUR, 0),
+    km: shared.reduce((sum, s) => sum + s.km, 0),
+    days: daysOf(track, meetings).size,
+    cities: [...cities.values()].sort((x, y) => y.time - x.time).map((c) => c.city),
+    away: meetings.some((m) => m.away),
+  };
+}
+
+/**
+ * Three friends on one trip are three pairs, but one occasion. Someone who only came to dinner
+ * keeps an occasion of their own, so nobody is said to have been there all week.
+ */
+function mergeMoments(track: Track, moments: Moment[]): Moment[] {
+  const out: Moment[] = [];
+  for (const m of [...moments].sort((a, b) => a.from - b.from)) {
+    const i = out.findIndex((o) => {
+      const overlap = Math.min(o.to, m.to) - Math.max(o.from, m.from);
+      return overlap >= 0.5 * Math.max(o.to - o.from, m.to - m.from) && m.people.some((p) => o.people.includes(p));
+    });
+    if (i < 0) out.push(m);
+    else out[i] = momentOf(track, [...out[i].meetings, ...m.meetings].sort((a, b) => a.from - b.from));
+  }
+  return out.sort((a, b) => a.from - b.from);
+}
+
+function spot(track: Track, people: Two, { time, km }: { time: number; km: number }, from: number, to: number): NearMiss {
   const { lat, lng } = track.at(time)!;
-  return { time, from, to, km, lat, lng, city: track.cityAt(time) };
+  return { people, time, from, to, km, lat, lng, city: track.cityAt(time) };
 }
 
-function findNearMisses(a: Track, b: Track, near: { time: number; km: number }[], meetings: Meeting[]): NearMiss[] {
+function findNearMisses(a: Track, people: Two, near: { time: number; km: number }[], meetings: Meeting[]): NearMiss[] {
   const stretches = joinUp(near.map((n) => n.time), STEP, Infinity).filter(([from, to]) => to - from >= MIN_NEAR);
   const apart = stretches.filter(([from, to]) => meetings.every((m) => m.from - to > NEAR_MARGIN || from - m.to > NEAR_MARGIN));
   let next = 0;
@@ -339,35 +442,55 @@ function findNearMisses(a: Track, b: Track, near: { time: number; km: number }[]
     while (near[next].time < from) next++;
     let best = near[next];
     for (; next < near.length && near[next].time < to; next++) if (near[next].km < best.km) best = near[next];
-    return spot(a, best, from, to);
+    return spot(a, people, best, from, to);
   });
   // Neighbours pass within a kilometre every day. That's no surprise.
-  const surprising = found.filter((miss) => {
+  return found.filter((miss) => {
     const days = new Set(found.filter((o) => kmBetween(o.lat, o.lng, miss.lat, miss.lng) <= NEAR_KM).map((o) => a.dayOf(o.time)));
     return days.size < NEAR_HABIT_DAYS;
   });
-  const isAway = (m: NearMiss) => (a.isAway(m.time, m.lat, m.lng) || b.isAway(m.time, m.lat, m.lng) ? 1 : 0);
+}
+
+/** The best few: far from home first, then the closest. No more than one a day. */
+function pickNearMisses(tracks: Track[], found: NearMiss[]): NearMiss[] {
+  const isAway = ({ people, time, lat, lng }: NearMiss) => (people.some((i) => tracks[i].isAway(time, lat, lng)) ? 1 : 0);
   const seen = new Set<number>();
-  return surprising
+  return found
     .sort((x, y) => isAway(y) - isAway(x) || x.km - y.km)
-    .filter((m) => !seen.has(a.dayOf(m.time)) && seen.add(a.dayOf(m.time)))
+    .filter((m) => {
+      const day = tracks[0].dayOf(m.time);
+      return !seen.has(day) && seen.add(day);
+    })
     .slice(0, MAX_NEAR)
     .sort((x, y) => x.time - y.time);
 }
 
+/** Someone on a shared map, with the stretch of it their file covers. */
+export interface Member {
+  replay: Replay;
+  from: number;
+  to: number;
+}
+
 /**
- * Cut two replays to the dates they share, both counting from the same start.
- * Null if they share less than a day.
+ * Set everyone's replay to count from the same start, and keep the dates at least two of them
+ * share. Null if no two share as much as a day.
  */
-export function align(a: Replay, b: Replay): [Replay, Replay] | null {
-  const start = Math.max(a.start, b.start);
-  const end = Math.min(a.start + a.end, b.start + b.end) - start;
-  if (end < DAY) return null;
-  return [shift(a, start, end), shift(b, start, end)];
+export function align(replays: Replay[]): Member[] | null {
+  const spans = replays.map((r) => [r.start, r.start + r.end]);
+  const overlap = ([a, b]: number[], [c, d]: number[]) => Math.min(b, d) - Math.max(a, c) >= DAY;
+  if (!spans.some((s, i) => spans.slice(i + 1).some((o) => overlap(s, o)))) return null;
+  const start = spans.map((s) => s[0]).sort((a, b) => a - b)[1];
+  const end = spans.map((s) => s[1]).sort((a, b) => b - a)[1];
+  return replays.map((r) => ({
+    replay: shift(r, start, end - start),
+    from: r.start - start,
+    to: r.start + r.end - start,
+  }));
 }
 
 /** Times before the new start go negative. They still say where someone already was. */
-function shift(replay: Replay, start: number, end: number): Replay {
+export function shift(replay: Replay, start: number, end: number): Replay {
   const by = replay.start - start;
   const move = <T extends [number, ...unknown[]]>(rows: T[]) => rows.map(([t, ...rest]) => [t + by, ...rest] as T);
   const both = <T extends [number, number, ...unknown[]]>(rows: T[]) =>
