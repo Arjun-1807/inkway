@@ -28,6 +28,9 @@ Open http://localhost:3000. The API runs on http://localhost:8008, with docs at 
 
 `Records.json`, the raw GPS log in old Takeouts, isn't supported.
 
+The landing page acts out the phone steps on a drawn phone. The steps and the taps that go with them
+are in `frontend/src/components/phone/script.ts`.
+
 ## How it works
 
 1. **The browser trims the file** (`frontend/src/lib/prepare.ts`). A phone export also contains
