@@ -13,7 +13,14 @@ export interface Viewport {
   width: number;
   height: number;
   /** Space covered by panels, in pixels. */
-  padding: { top: number; right: number; bottom: number; left: number };
+  padding: {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+    /** Used instead of `top` for the last shot, when a bigger panel comes up. */
+    closingTop?: number;
+  };
 }
 
 export interface Shot {
@@ -25,7 +32,7 @@ export interface Shot {
 
 const TILE = 512;
 const MAX_ZOOM = 14;
-const KM = 1 / 40075;
+export const KM = 1 / 40075;
 const SHOT_SECONDS = 1.6;
 /** Shots shorter than this would only make the camera lurch in and out. */
 const MIN_SHOT_SECONDS = 1;
@@ -94,7 +101,7 @@ function closingBounds(model: Model, only: number | null): Bounds {
 }
 
 /** For each place lived in, the area most journeys fall inside. */
-function coreBounds(model: Model): Bounds[] {
+export function coreBounds(model: Model): Bounds[] {
   return model.replay.bases.map((_, base) => {
     const xs: number[] = [];
     const ys: number[] = [];
@@ -111,7 +118,7 @@ function coreBounds(model: Model): Bounds[] {
   });
 }
 
-function groundBounds(model: Model, cores: Bounds[], first: number, last: number): Bounds {
+export function groundBounds(model: Model, cores: Bounds[], first: number, last: number): Bounds {
   const bounds = emptyBounds();
   let away = 0;
   for (let i = first; i <= last; i++) {
@@ -135,7 +142,7 @@ function groundBounds(model: Model, cores: Bounds[], first: number, last: number
 const size = (b: Bounds) => Math.max(b.x1 - b.x0, b.y1 - b.y0);
 
 /** Fold brief stops, such as a layover, into the flight beside them. */
-function absorbShort(shots: Shot[]): Shot[] {
+export function absorbShort(shots: Shot[]): Shot[] {
   const out: Shot[] = [];
   let pending: number | null = null;
   shots.forEach((shot, i) => {
@@ -162,7 +169,7 @@ function absorbShort(shots: Shot[]): Shot[] {
 }
 
 /** Hold one shot where two in a row would look nearly the same. */
-function mergeSimilar(shots: Shot[]): Shot[] {
+export function mergeSimilar(shots: Shot[]): Shot[] {
   const out: Shot[] = [];
   for (const shot of shots) {
     const previous = out[out.length - 1];
@@ -217,7 +224,9 @@ export class Camera {
   }
 
   layout(viewport: Viewport): void {
-    this.views = this.shots.map((s) => frame(s.bounds, viewport));
+    const { padding } = viewport;
+    const closing = { ...viewport, padding: { ...padding, top: padding.closingTop ?? padding.top } };
+    this.views = this.shots.map((s, i) => frame(s.bounds, i === this.shots.length - 1 ? closing : viewport));
     this.screen = Math.max(200, Math.min(viewport.width, viewport.height));
   }
 

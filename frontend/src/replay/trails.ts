@@ -20,7 +20,7 @@ in vec4 info;   // playback start, playback end, colour, flight?
 in vec2 along;  // distance along the flight, world units
 uniform vec4 center;
 uniform vec2 screen;
-uniform float world, wrap, now, thickness, density, only;
+uniform float world, wrap, now, thickness, density, only, accent, others;
 uniform vec3 palette[${MODES.length}];
 out vec3 color;
 out float alpha, across, halfWidth, dash, flying;
@@ -37,7 +37,8 @@ void main() {
   vec2 b = mix(a, toPixels(to), done);
   float glow = exp(-max(now - info.y, 0.0) / 0.5);
   flying = info.w;
-  halfWidth = thickness * mix(1.0, 1.9, glow) * 0.5;
+  bool special = abs(info.z - accent) < 0.5;
+  halfWidth = thickness * mix(1.0, 1.9, glow) * (special ? 0.85 : 0.5);
   vec2 d = b - a;
   float len = length(d);
   d = len > 1e-4 ? d / len : vec2(1.0, 0.0);
@@ -46,7 +47,7 @@ void main() {
   across = corner.y * reach;
   dash = mix(along.x, mix(along.x, along.y, done), corner.x) * world;
   color = mix(palette[int(info.z)], vec3(1.0), glow * 0.35);
-  alpha = mix(flying > 0.5 ? 0.5 : density, 0.95, glow);
+  alpha = special ? 0.95 : mix(flying > 0.5 ? 0.5 : density, 0.95, glow) * others;
   gl_Position = vec4(pos.x / screen.x * 2.0, -pos.y / screen.y * 2.0, 0.0, 1.0);
 }`;
 
@@ -68,11 +69,11 @@ in vec4 spot;   // coarse xy, fine xy
 in vec4 info;   // playback time, radius, colour (-1: white), traveller?
 uniform vec4 center;
 uniform vec2 screen;
-uniform float world, wrap, now;
+uniform float world, wrap, now, accent, others;
 uniform vec3 palette[${MODES.length}];
 out vec2 offset;
 out vec3 color;
-out float radius, age, head;
+out float radius, age, head, strength;
 void main() {
   age = now - info.x;
   if (age < 0.0) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); return; }
@@ -80,6 +81,7 @@ void main() {
   offset = vec2(corner.x * 2.0 - 1.0, corner.y) * 30.0;
   radius = info.y;
   head = info.w;
+  strength = abs(info.z - accent) < 0.5 ? 1.0 : others;
   color = info.z < 0.0 ? vec3(1.0) : palette[int(info.z)];
   p += offset;
   gl_Position = vec4(p.x / screen.x * 2.0, -p.y / screen.y * 2.0, 0.0, 1.0);
@@ -89,7 +91,7 @@ const DOT_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 offset;
 in vec3 color;
-in float radius, age, head;
+in float radius, age, head, strength;
 out vec4 result;
 float disc(float r, float d) { return clamp(r + 0.5 - d, 0.0, 1.0); }
 void main() {
@@ -106,7 +108,7 @@ void main() {
   float dot_ = disc(radius, d) * 0.8;
   float t = clamp(age / 1.1, 0.0, 1.0);
   float ring = clamp(1.0 - abs(d - (radius + t * 20.0)), 0.0, 1.0) * (1.0 - t) * 0.8;
-  result = vec4(max(dot_, ring));
+  result = vec4(color, 1.0) * max(dot_, ring) * strength;
 }`;
 
 const LINE_FLOATS = 14;
@@ -114,10 +116,28 @@ const DOT_FLOATS = 8;
 
 export interface Scene {
   now: number;
-  /** null: nobody on the move, just the routes. */
-  head: (Point & { mode: number }) | null;
+  /** Whoever is on the move. Empty: just the routes. `mode` is a colour. */
+  heads: (Point & { mode: number })[];
   /** Show only this way of travelling. */
   only: number | null;
+  /** How strongly to draw everything except the accent colour. Left out, fully. */
+  others?: number;
+}
+
+/** One person's routes. */
+export interface Track {
+  model: Model;
+  /** Index into the layer's colours for the step that ends at point `i`. */
+  colorOf: (i: number) => number;
+  /** Colour of the places they stayed. -1 is white. */
+  dotColor: number;
+}
+
+export interface Dot extends Point {
+  /** Playback second it appears. */
+  at: number;
+  hours: number;
+  color: number;
 }
 
 interface Program {
@@ -129,7 +149,7 @@ export class TrailLayer implements CustomLayerInterface {
   readonly id = "trails";
   readonly type = "custom" as const;
   readonly renderingMode = "2d" as const;
-  scene: Scene = { now: 0, head: null, only: null };
+  scene: Scene = { now: 0, heads: [], only: null };
 
   private map!: MapLibreMap;
   private gl!: WebGL2RenderingContext;
@@ -145,8 +165,17 @@ export class TrailLayer implements CustomLayerInterface {
   private lineCount = 0;
   private readonly linesByMode = new Float64Array(MODES.length);
   private dotCount = 0;
-  private model: Model | null = null;
-  private readonly palette = new Float32Array(MODES.flatMap((m) => rgb(m.color)));
+  private tracks: Track[] = [];
+  private extraDots: Dot[] = [];
+  private readonly palette = new Float32Array(MODES.length * 3).fill(1);
+
+  /** The accent is one of the colours. It's drawn last, thicker, and never fades. */
+  constructor(
+    colors: string[] = MODES.map((m) => m.color),
+    private readonly accent = -9,
+  ) {
+    this.palette.set(colors.flatMap(rgb));
+  }
 
   onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
     this.map = map;
@@ -164,7 +193,7 @@ export class TrailLayer implements CustomLayerInterface {
     this.lineArray = this.vertexArray(this.lines.program, this.lineBuffer, lineLayout);
     this.dotArray = this.vertexArray(this.dots.program, this.dotBuffer, dotLayout);
     this.headArray = this.vertexArray(this.dots.program, this.headBuffer, dotLayout);
-    if (this.model) this.upload(this.model);
+    if (this.tracks.length) this.upload();
   }
 
   onRemove(_: MapLibreMap, gl: WebGL2RenderingContext): void {
@@ -175,44 +204,56 @@ export class TrailLayer implements CustomLayerInterface {
   }
 
   setModel(model: Model): void {
-    this.model = model;
-    if (this.gl) this.upload(model);
+    this.setTracks([{ model, colorOf: (i) => model.mode[i], dotColor: -1 }]);
   }
 
-  private upload(model: Model): void {
-    const data: number[] = [];
+  setTracks(tracks: Track[], extraDots: Dot[] = []): void {
+    this.tracks = tracks;
+    this.extraDots = extraDots;
+    if (this.gl) this.upload();
+  }
+
+  private upload(): void {
+    const plain: number[] = [];
+    const accented: number[] = [];
     this.linesByMode.fill(0);
-    const segment = (a: Point, b: Point, start: number, end: number, mode: number, s0 = 0, s1 = 0) => {
-      this.linesByMode[mode]++;
-      data.push(...split(a), ...split(b), start, end, mode, mode === FLIGHT ? 1 : 0, s0, s1);
+    const segment = (a: Point, b: Point, start: number, end: number, color: number, flying: boolean, s0 = 0, s1 = 0) => {
+      this.linesByMode[color]++;
+      const data = color === this.accent ? accented : plain;
+      data.push(...split(a), ...split(b), start, end, color, flying ? 1 : 0, s0, s1);
     };
-    const { x, y, at, mode, count, flights } = model;
-    for (let i = 1; i < count; i++) {
-      if (mode[i] === STILL || mode[i] === FLIGHT) continue;
-      segment({ x: x[i - 1], y: y[i - 1] }, { x: x[i], y: y[i] }, at[i - 1], at[i], mode[i]);
-    }
-    for (const { from, arc } of flights) {
-      const steps = arc.length - 1;
-      const time = (k: number) => at[from] + ((at[from + 1] - at[from]) * k) / steps;
-      let s = 0;
-      for (let k = 0; k < steps; k++) {
-        const next = s + Math.hypot(arc[k + 1].x - arc[k].x, arc[k + 1].y - arc[k].y);
-        segment(arc[k], arc[k + 1], time(k), time(k + 1), FLIGHT, s, next);
-        s = next;
+    const dots: Dot[] = [];
+    for (const { model, colorOf, dotColor } of this.tracks) {
+      const { x, y, at, mode, count, flights } = model;
+      for (let i = 1; i < count; i++) {
+        if (mode[i] === STILL || mode[i] === FLIGHT) continue;
+        segment({ x: x[i - 1], y: y[i - 1] }, { x: x[i], y: y[i] }, at[i - 1], at[i], colorOf(i), false);
       }
+      for (const { from, arc } of flights) {
+        const steps = arc.length - 1;
+        const time = (k: number) => at[from] + ((at[from + 1] - at[from]) * k) / steps;
+        let s = 0;
+        for (let k = 0; k < steps; k++) {
+          const next = s + Math.hypot(arc[k + 1].x - arc[k].x, arc[k + 1].y - arc[k].y);
+          segment(arc[k], arc[k + 1], time(k), time(k + 1), colorOf(from + 1), true, s, next);
+          s = next;
+        }
+      }
+      for (const p of model.places) dots.push({ ...p, color: dotColor });
     }
-    const dots = model.places.flatMap((p) => {
-      const radius = Math.min(4.5, 1.6 + Math.log10(1 + p.hours) * 0.9);
-      return [...split(p), p.at, radius, -1, 0];
+    const data = plain.concat(accented);
+    const dotData = [...dots, ...this.extraDots].flatMap((p) => {
+      const radius = Math.min(4.5, 1.6 + Math.log10(1 + p.hours) * 0.9) + (p.color === this.accent ? 2 : 0);
+      return [...split(p), p.at, radius, p.color, 0];
     });
 
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.dotBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dots), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dotData), gl.STATIC_DRAW);
     this.lineCount = data.length / LINE_FLOATS;
-    this.dotCount = dots.length / DOT_FLOATS;
+    this.dotCount = dotData.length / DOT_FLOATS;
   }
 
   private vertexArray(
@@ -252,9 +293,9 @@ export class TrailLayer implements CustomLayerInterface {
     const center = project(lngLat.lat, lngLat.lng);
     const reach = width / 2 / world;
 
-    const { head, only } = scene;
-    if (head) {
-      const headData = new Float32Array([...split(head), 0, 0, head.mode, 1]);
+    const { heads, only } = scene;
+    if (heads.length) {
+      const headData = new Float32Array(heads.flatMap((head) => [...split(head), 0, 0, head.mode, 1]));
       gl.bindBuffer(gl.ARRAY_BUFFER, this.headBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, headData, gl.DYNAMIC_DRAW);
     }
@@ -271,6 +312,8 @@ export class TrailLayer implements CustomLayerInterface {
       gl.uniform1f(uniform("world"), world);
       gl.uniform1f(uniform("now"), scene.now);
       gl.uniform3fv(uniform("palette"), this.palette);
+      gl.uniform1f(uniform("accent"), this.accent);
+      gl.uniform1f(uniform("others"), scene.others ?? 1);
     };
     // The map repeats sideways when zoomed out, and so must the trails.
     const copies: number[] = [];
@@ -295,7 +338,7 @@ export class TrailLayer implements CustomLayerInterface {
     bind(this.dots);
     // Places belong to every way of getting there, so they only clutter a single one.
     if (only === null) draw(this.dots, this.dotArray, this.dotCount);
-    if (head) draw(this.dots, this.headArray, 1);
+    draw(this.dots, this.headArray, heads.length);
     gl.bindVertexArray(null);
   }
 }
