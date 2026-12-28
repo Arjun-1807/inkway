@@ -65,6 +65,9 @@ runs a Dockerfile works too, using `backend/Dockerfile`.
 `NEXT_PUBLIC_API_URL` to the address of the API. It's read at build time, so redeploy after
 changing it.
 
+`robots.txt`, `sitemap.xml` and `llms.txt` use the production address that Vercel provides. On another
+host, set `SITE_URL`, for example `https://example.com`.
+
 Then set `TIMELINE_CORS_ORIGINS` on the API to the address of the site. The other settings are in
 `backend/.env.example`.
 
