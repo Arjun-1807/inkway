@@ -1,21 +1,18 @@
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createReplay, UploadError, wakeServer } from "@/lib/api";
-import { formatDate } from "@/lib/format";
+import { covered } from "@/lib/format";
 import { KEEP_DAYS, loadReplay, savePair, type Pair, type Person } from "@/lib/store";
-import { PEOPLE_COLORS } from "@/replay/duo";
+import { PEOPLE_COLORS } from "@/replay/group";
 import { align } from "@/replay/together";
 import type { Replay } from "@/replay/types";
 import { Sign } from "./Sign";
+import { ignoreDrops, Slot, Working, type Choice } from "./Slot";
 import { useLocale } from "./useLocale";
 import styles from "./TogetherSetup.module.css";
 
-/** What someone chose: files still to upload, or the map this browser already has. */
-type Choice = { files: File[] } | { replay: Replay };
-
 /** For anyone who doesn't type a name. */
 export const FALLBACK_NAMES = ["You", "Your friend"];
-const MAX_NAME = 20;
 
 type Status =
   | { step: "idle" }
@@ -33,14 +30,7 @@ export function TogetherSetup({ onReady }: { onReady: (pair: Pair) => void }) {
   useEffect(() => {
     wakeServer();
     void loadReplay().then(setSaved);
-    // A file dropped beside a slot would otherwise replace the page.
-    const ignore = (e: DragEvent) => e.preventDefault();
-    window.addEventListener("dragover", ignore);
-    window.addEventListener("drop", ignore);
-    return () => {
-      window.removeEventListener("dragover", ignore);
-      window.removeEventListener("drop", ignore);
-    };
+    return ignoreDrops();
   }, []);
 
   const set = <T,>(list: T[], i: number, value: T) => list.map((old, k) => (k === i ? value : old));
@@ -82,7 +72,7 @@ export function TogetherSetup({ onReady }: { onReady: (pair: Pair) => void }) {
       }
     }
     const pair = people as Pair;
-    if (!align(pair[0].replay, pair[1].replay)) {
+    if (!align(pair.map((p) => p.replay))) {
       const dates = pair.map(({ replay }, i) => `${nameOf(i)}: ${covered(replay, locale)}`).join(". ");
       setStatus({ step: "failed", message: `These files don’t cover any of the same dates. ${dates}.` });
       return;
@@ -97,6 +87,9 @@ export function TogetherSetup({ onReady }: { onReady: (pair: Pair) => void }) {
       <Sign className={styles.sign}>
         <h1>Two people, one map</h1>
         <p>Add a Timeline file from each of you. Wherever you were in the same place at the same time turns gold.</p>
+        <p>
+          More of you, or on different phones? <Link href="/room">Make a room</Link>
+        </p>
       </Sign>
       <form
         className={styles.form}
@@ -108,7 +101,9 @@ export function TogetherSetup({ onReady }: { onReady: (pair: Pair) => void }) {
         {[0, 1].map((i) => (
           <Slot
             key={i}
-            index={i}
+            label={i === 0 ? "First person" : "Second person"}
+            color={PEOPLE_COLORS[i]}
+            placeholder={FALLBACK_NAMES[i]}
             name={names[i]}
             choice={choices[i]}
             saved={i === 0 ? saved : null}
@@ -119,11 +114,7 @@ export function TogetherSetup({ onReady }: { onReady: (pair: Pair) => void }) {
         ))}
         <div aria-live="polite">
           {status.step === "working" ? (
-            <div className={styles.working}>
-              <div className={styles.road} aria-hidden />
-              <p>{status.label}</p>
-              {status.slow && <p className={styles.note}>The server naps when nobody’s around. Waking it can take a minute.</p>}
-            </div>
+            <Working label={status.label} slow={status.slow} />
           ) : (
             <button className={styles.draw} disabled={!choices[0] || !choices[1]}>
               Draw our map
@@ -151,88 +142,6 @@ export function TogetherSetup({ onReady }: { onReady: (pair: Pair) => void }) {
   );
 }
 
-function Slot({ index, name, choice, saved, disabled, onName, onChoose }: {
-  index: number;
-  name: string;
-  choice: Choice | null;
-  /** The map already in this browser, offered instead of a file. */
-  saved: Replay | null;
-  disabled: boolean;
-  onName: (name: string) => void;
-  onChoose: (choice: Choice | null) => void;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  const take = (list: FileList | null | undefined) => {
-    const files = [...(list ?? [])];
-    if (files.length && !disabled) onChoose({ files });
-  };
-  const chosen = !choice
-    ? null
-    : "files" in choice
-      ? choice.files.length === 1 ? choice.files[0].name : `${choice.files.length} files`
-      : "The map saved in this browser";
-
-  return (
-    <fieldset
-      className={`${styles.slot} ${over ? styles.over : ""}`}
-      style={{ "--person": PEOPLE_COLORS[index] } as React.CSSProperties}
-      disabled={disabled}
-      onDragOver={(e) => {
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        take(e.dataTransfer.files);
-      }}
-    >
-      <legend className={styles.hidden}>{index === 0 ? "First person" : "Second person"}</legend>
-      <label>
-        <i aria-hidden />
-        <span className={styles.hidden}>Name</span>
-        <input
-          type="text"
-          value={name}
-          placeholder={FALLBACK_NAMES[index]}
-          maxLength={MAX_NAME}
-          autoComplete="off"
-          onChange={(e) => onName(e.target.value)}
-        />
-      </label>
-      <input
-        ref={input}
-        type="file"
-        accept=".json,application/json"
-        multiple
-        hidden
-        onChange={(e) => {
-          take(e.target.files);
-          e.target.value = "";
-        }}
-      />
-      <p className={chosen ? styles.chosen : styles.empty}>{chosen ?? "No file yet"}</p>
-      <div className={styles.pick}>
-        <button type="button" onClick={() => input.current?.click()}>
-          {chosen ? "Change file" : "Choose file"}
-        </button>
-        {saved && !choice && (
-          <button type="button" onClick={() => onChoose({ replay: saved })}>
-            Use my saved map
-          </button>
-        )}
-      </div>
-    </fieldset>
-  );
-}
-
 const sameFiles = (a: File[], b: File[]) =>
   a.length === b.length &&
   a.every((f, i) => f.name === b[i].name && f.size === b[i].size && f.lastModified === b[i].lastModified);
-
-function covered({ start, end }: Replay, locale: string): string {
-  const day = (t: number) => formatDate(new Date(t * 1000), locale, { dateStyle: "medium" });
-  return `${day(start)} to ${day(start + end)}`;
-}

@@ -147,7 +147,8 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
               <Link href="/map?sample">Explore the sample</Link>
             </p>
             <p className={styles.caption}>
-              Been places with a friend? <Link href="/together">Put both your maps on one</Link>
+              Been places with friends? <Link href="/room">Make a room</Link> and share the link, or{" "}
+              <Link href="/together">add two files yourself</Link>
             </p>
             {hasSaved && !working && (
               <p className={styles.caption}>
@@ -186,13 +187,18 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
               sensor readings and Google’s guesses about your habits.
             </li>
             <li>
-              <strong>Nothing is stored on the server.</strong> Your visits, trips and routes are sent over an
+              <strong>Your file isn’t stored on the server.</strong> Your visits, trips and routes are sent over an
               encrypted connection, turned into a map in memory, then dropped.
             </li>
             <li>
-              <strong>The finished map stays in this browser.</strong> There’s no account and no link that
-              someone else could open. You can delete it at any time. After {KEEP_DAYS} days it expires, and is
+              <strong>The finished map stays in this browser.</strong> There’s no account, and nobody else can
+              open it unless you add it to a room. You can delete it at any time. After {KEEP_DAYS} days it expires, and is
               deleted the next time you open this site.
+            </li>
+            <li>
+              <strong>Rooms are the one exception.</strong> If you add your map to a room, your browser encrypts
+              it and the server keeps it for up to 7 days. The key is only in the room’s link, so the server
+              can’t read what it’s keeping, but anyone with the link can. You can take your map out at any time.
             </li>
             <li>
               <strong>Map tiles come from OpenFreeMap.</strong> Like any online map, it can tell which areas

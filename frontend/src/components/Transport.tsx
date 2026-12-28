@@ -10,7 +10,7 @@ type Controls = Pick<Playback, "model" | "duration" | "toggle" | "follow" | "see
 
 export const SPEEDS = [1, 2, 4, 0.5];
 
-export function Transport({ player, frame, speed, portrait, ranges, range, onRange, onSpeed, onPortrait, onClean, onDelete, onNew }: {
+export function Transport({ player, frame, speed, portrait, ranges, range, onRange, onSpeed, onPortrait, onClean, onDelete, onNew, newLabel = "New map" }: {
   player: Controls;
   frame: PlaybackFrame;
   speed: number;
@@ -25,6 +25,7 @@ export function Transport({ player, frame, speed, portrait, ranges, range, onRan
   onDelete?: () => void;
   /** Left out, "New map" goes to the landing page. */
   onNew?: () => void;
+  newLabel?: string;
 }) {
   const locale = useLocale();
   const playLabel = frame.playing ? "Pause" : frame.ended ? "Play again" : "Play";
@@ -57,7 +58,7 @@ export function Transport({ player, frame, speed, portrait, ranges, range, onRan
           Hide controls
         </button>
         {onDelete && <button onClick={onDelete}>Delete map</button>}
-        {onNew ? <button onClick={onNew}>New map</button> : <Link href="/">New map</Link>}
+        {onNew ? <button onClick={onNew}>{newLabel}</button> : <Link href="/">New map</Link>}
       </div>
     </div>
   );

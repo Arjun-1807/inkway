@@ -2,7 +2,31 @@ import type { Replay } from "@/replay/types";
 import { API_URL } from "./config";
 import type { PrepareResult } from "./prepare.worker";
 
-export class UploadError extends Error {}
+/** The message is for the visitor. */
+export class UploadError extends Error {
+  constructor(message: string, readonly code: string | null = null) {
+    super(message);
+  }
+}
+
+/** Ask the API for something, or throw an UploadError that says what went wrong. */
+export async function call(
+  path: string,
+  init?: RequestInit,
+  otherwise = "The server couldn't do that. Try again in a minute.",
+): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, init);
+  } catch {
+    throw new UploadError("Can't reach the server. Check your connection, then try again.", "offline");
+  }
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null);
+    throw new UploadError(problem?.error?.message ?? otherwise, problem?.error?.code);
+  }
+  return response;
+}
 
 /** Free hosts put an idle server to sleep, so start waking it while people read the page. */
 export function wakeServer(): void {
@@ -29,19 +53,10 @@ export async function createReplay(files: File[], onStage: (s: "reading" | "draw
   onStage("reading");
   const body = await prepareInWorker(files);
   onStage("drawing");
-  let response: Response;
-  try {
-    response = await fetch(`${API_URL}/api/v1/replays`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Content-Encoding": "gzip" },
-      body,
-    });
-  } catch {
-    throw new UploadError("Can't reach the server. Check your connection, then try again.");
-  }
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null);
-    throw new UploadError(problem?.error?.message ?? "The server couldn't draw this file. Try again in a minute.");
-  }
+  const response = await call(
+    "/api/v1/replays",
+    { method: "POST", headers: { "Content-Type": "application/json", "Content-Encoding": "gzip" }, body },
+    "The server couldn't draw this file. Try again in a minute.",
+  );
   return response.json();
 }

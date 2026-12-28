@@ -1,41 +1,42 @@
-import { countryName, distance, formatDate, placeName, type Unit } from "@/lib/format";
-import { PEOPLE_COLORS, TOGETHER_COLOR, type DuoFrame, type DuoPlayer } from "@/replay/duo";
+import { countryName, distance, formatDate, listNames, placeName, type Unit } from "@/lib/format";
+import { PEOPLE_COLORS, TOGETHER_COLOR, type GroupFrame, type GroupPlayer } from "@/replay/group";
 import type { Moment, NearMiss } from "@/replay/together";
 import { Sign } from "./Sign";
-import { FALLBACK_NAMES } from "./TogetherSetup";
 import { UnitSwitch } from "./UnitSwitch";
 import { useLocale } from "./useLocale";
 import { useUnit } from "./useUnit";
-import styles from "./DuoHud.module.css";
+import styles from "./GroupHud.module.css";
 
 const ink = (color: string) => ({ "--ink": color }) as React.CSSProperties;
 
-export function DuoHud({ names: given, player, frame, clean }: {
-  /** Empty where someone didn't give one. */
-  names: [string, string];
-  player: DuoPlayer;
-  frame: DuoFrame;
+export function GroupHud({ names, title, player, frame, clean }: {
+  names: string[];
+  /** Everyone, in words. */
+  title: string;
+  player: GroupPlayer;
+  frame: GroupFrame;
   clean: boolean;
 }) {
   const locale = useLocale();
   const [unit] = useUnit();
   const { ended, moment, miss, date } = frame;
-  const names = given.map((name, i) => name || FALLBACK_NAMES[i]);
-  const both = `${given[0] || "You"} and ${given[1] || "your friend"}`;
+  const crowd = names.length > 2;
+  /** Who, where it isn't obvious. */
+  const who = (people: number[]) => (crowd ? listNames(people.map((i) => names[i])) : null);
   const km = distance(frame.km, locale, unit);
 
   return (
     <div className={`${styles.hud} ${clean ? styles.clean : ""}`}>
       {ended ? (
-        <Ending both={both} player={player} locale={locale} unit={unit} clean={clean} />
+        <Ending title={title} crowd={crowd} who={who} player={player} locale={locale} unit={unit} clean={clean} />
       ) : (
         <>
           <div className={styles.top}>
             {moment ? (
-              <TogetherSign moment={moment} locale={locale} />
+              <TogetherSign moment={moment} who={who(moment.people)} locale={locale} />
             ) : miss ? (
               <Sign className={styles.sign}>
-                <p>So close</p>
+                <p>{crowd ? `So close: ${who(miss.people)}` : "So close"}</p>
                 <p className={styles.city}>{miss.city?.name ?? "Off the map"}</p>
                 <p>{gap(miss, locale, unit)} apart</p>
               </Sign>
@@ -47,7 +48,7 @@ export function DuoHud({ names: given, player, frame, clean }: {
               <span>{formatDate(date, locale, { year: "numeric" })}</span>
             </p>
           </div>
-          <ul className={styles.key}>
+          <ul className={`${styles.key} ${crowd ? styles.crowd : ""}`}>
             {!clean && (
               <li className={styles.units}>
                 <UnitSwitch />
@@ -73,11 +74,11 @@ export function DuoHud({ names: given, player, frame, clean }: {
   );
 }
 
-function TogetherSign({ moment, locale }: { moment: Moment; locale: string }) {
+function TogetherSign({ moment, who, locale }: { moment: Moment; who: string | null; locale: string }) {
   const [city, ...others] = moment.cities;
   return (
     <Sign tone="warning" className={styles.sign}>
-      <p>Together</p>
+      <p>{who ? `Together: ${who}` : "Together"}</p>
       <p className={styles.city}>{city?.name ?? "Off the map"}</p>
       <p>
         {others.length > 0 && `and ${others.length} more ${others.length === 1 ? "place" : "places"}, `}
@@ -87,38 +88,45 @@ function TogetherSign({ moment, locale }: { moment: Moment; locale: string }) {
   );
 }
 
-function ApartSign({ names, frame, locale, unit }: { names: string[]; frame: DuoFrame; locale: string; unit: Unit }) {
-  const [a, b] = frame.people.map((p) => p.destination ?? p.where);
-  const flying = frame.people.some((p) => p.destination);
-  const sameCity = !flying && a.city !== null && a.city.name === b.city?.name && a.city.country === b.city.country;
-  const apart = distance(frame.apart, locale, unit);
+function ApartSign({ names, frame, locale, unit }: { names: string[]; frame: GroupFrame; locale: string; unit: Unit }) {
+  const [a, b] = frame.people.map((p) => p && (p.destination ?? p.where));
+  const flying = frame.people.some((p) => p?.destination);
+  const sameCity = !flying && a?.city && a.city.name === b?.city?.name && a.city.country === b.city.country;
+  const apart = frame.apart === null ? null : distance(frame.apart, locale, unit);
   return (
     <Sign className={styles.sign}>
-      <dl className={styles.people}>
-        {frame.people.map(({ where, destination }, i) => (
+      <dl className={frame.people.length > 2 ? styles.compact : styles.people}>
+        {frame.people.map((p, i) => (
           <div key={i}>
             <dt>
               <i style={ink(PEOPLE_COLORS[i])} />
-              {names[i]}
+              <span>{names[i]}</span>
             </dt>
-            <dd>{destination ? `Flying to ${placeName(destination)}` : placeName(where)}</dd>
+            <dd>{!p ? "Nothing recorded" : p.destination ? `Flying to ${placeName(p.destination)}` : placeName(p.where)}</dd>
           </div>
         ))}
       </dl>
-      <p>{sameCity ? `Both around ${a.city!.name}` : `${apart.value} ${apart.unit} apart`}</p>
+      {apart && <p>{sameCity ? `Both around ${a.city!.name}` : `${apart.value} ${apart.unit} apart`}</p>}
     </Sign>
   );
 }
 
-function Ending({ both, player, locale, unit, clean }: {
-  both: string;
-  player: DuoPlayer;
+/** Says who, or null if there are only two people to mean. */
+type Who = (people: number[]) => string | null;
+
+function Ending({ title, crowd, who, player, locale, unit, clean }: {
+  title: string;
+  /** More than two people. */
+  crowd: boolean;
+  who: Who;
+  player: GroupPlayer;
   locale: string;
   unit: Unit;
   clean: boolean;
 }) {
   const { together, model } = player;
-  const { moments, everyday, nearMisses, closest } = together;
+  const { moments, pairs, nearMisses, closest } = together;
+  const everyday = crowd ? null : pairs[0]?.everyday;
   const km = distance(together.km, locale, unit);
   const day = (time: number) => formatDate(model.localDate(time), locale, { day: "numeric", month: "short", year: "numeric" });
   const longest = moments.reduce<Moment | null>((best, m) => (!best || m.hours > best.hours ? m : best), null);
@@ -127,15 +135,16 @@ function Ending({ both, player, locale, unit, clean }: {
     return (
       <Sign className={styles.ending}>
         <div className={styles.scroll}>
-        <p>{both}</p>
+        <p>{title}</p>
         <p className={styles.city}>Never in the same place at the same time</p>
         {closest && (
           <p>
-            The closest was {gap(closest, locale, unit)}
+            The closest was {who(closest.people) && `${who(closest.people)}, `}
+            {gap(closest, locale, unit)}
             {closest.city && ` near ${closest.city.name}`}, on {day(closest.time)}.
           </p>
         )}
-        {nearMisses.length > 0 && <NearMisses misses={nearMisses} player={player} day={day} locale={locale} unit={unit} />}
+        {nearMisses.length > 0 && <NearMisses misses={nearMisses} who={who} player={player} day={day} locale={locale} unit={unit} />}
       </div>
     </Sign>
     );
@@ -144,7 +153,7 @@ function Ending({ both, player, locale, unit, clean }: {
   return (
     <Sign tone="warning" className={styles.ending}>
       <div className={styles.scroll}>
-      <p>{both}</p>
+      <p>{title}</p>
       <p className={styles.city}>{timeSpan(together.hours, locale)} together</p>
       <p>
         {together.days.toLocaleString(locale)} {together.days === 1 ? "day" : "days"}, {km.value} {km.unit} side by side
@@ -155,14 +164,28 @@ function Ending({ both, player, locale, unit, clean }: {
           {everyday.places === 1 ? "a place" : `${everyday.places} places`} you share all the time.
         </p>
       )}
+      {crowd && !clean && (
+        <>
+          <h2>Who was together most</h2>
+          <ul className={styles.pairs}>
+            {pairs.map((p) => (
+              <li key={p.people.join()}>
+                <strong>{who(p.people)}</strong>
+                <span>{timeSpan(p.hours, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {moments.length > 0 && !clean && (
         <>
           <h2>{moments.length === 1 ? "The time you met" : "Times you met"}</h2>
           <ul className={styles.list}>
             {moments.map((m) => (
-              <li key={m.from}>
+              <li key={`${m.from} ${m.people.join()}`}>
                 <button onClick={() => player.show((m.from + m.to) / 2)}>
                   <strong>{m.cities[0]?.name ?? "Off the map"}</strong>
+                  {crowd && <em>{who(m.people)}</em>}
                   <span>{day(m.from)}</span>
                   <span>
                     {length(m, locale)}
@@ -174,15 +197,16 @@ function Ending({ both, player, locale, unit, clean }: {
           </ul>
         </>
       )}
-      {nearMisses.length > 0 && !clean && <NearMisses misses={nearMisses} player={player} day={day} locale={locale} unit={unit} />}
+      {nearMisses.length > 0 && !clean && <NearMisses misses={nearMisses} who={who} player={player} day={day} locale={locale} unit={unit} />}
     </div>
     </Sign>
   );
 }
 
-function NearMisses({ misses, player, day, locale, unit }: {
+function NearMisses({ misses, who, player, day, locale, unit }: {
   misses: NearMiss[];
-  player: DuoPlayer;
+  who: Who;
+  player: GroupPlayer;
   day: (time: number) => string;
   locale: string;
   unit: Unit;
@@ -195,6 +219,7 @@ function NearMisses({ misses, player, day, locale, unit }: {
           <li key={m.time}>
             <button onClick={() => player.show((m.from + m.to) / 2)}>
               <strong>{m.city ? fullName(m, locale) : "Off the map"}</strong>
+              {who(m.people) && <em>{who(m.people)}</em>}
               <span>{day(m.time)}</span>
               <span>{gap(m, locale, unit)} apart</span>
             </button>
