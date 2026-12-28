@@ -10,3 +10,6 @@ services:
       # The address of the site, e.g. https://inkway-kappa-coral.vercel.app
       - key: INKWAY_CORS_ORIGINS
         sync: false
+      # Where rooms are kept, e.g. rediss://default:password@host:6379. Without it, rooms are off.
+      - key: INKWAY_REDIS_URL
+        sync: false

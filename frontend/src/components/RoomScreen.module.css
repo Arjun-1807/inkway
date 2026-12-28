@@ -1,0 +1,137 @@
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+
+.invite input {
+  flex: 1 1 11rem;
+  min-width: 0;
+  padding: 0.7rem 0.85rem 0.55rem;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.22);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+}
+
+.invite button {
+  padding: 0.7rem 1.1rem 0.55rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sign-text);
+  color: var(--sign-deep);
+  font-weight: 700;
+}
+
+.invite p {
+  width: 100%;
+  margin: 0;
+}
+
+.members {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.members li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem 1.15rem 0.7rem;
+  border-radius: 12px;
+  background: var(--land);
+}
+
+.members i {
+  flex: none;
+  width: 1.4rem;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--person);
+}
+
+.members div {
+  flex: 1;
+  min-width: 0;
+}
+
+.members strong {
+  display: block;
+  overflow: hidden;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+
+.members span {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.members button {
+  padding: 0.55rem 0.8rem 0.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.members button:hover {
+  background: var(--line);
+}
+
+.button {
+  display: block;
+  width: 100%;
+  padding: 0.85rem 1.25rem 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--water);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button:disabled {
+  background: var(--raised);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.waiting {
+  color: var(--muted);
+}
+
+.rooms h2 {
+  font-size: 1.0625rem;
+}
+
+.rooms ul {
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rooms li {
+  padding-block: 0.2rem;
+}
+
+.textButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

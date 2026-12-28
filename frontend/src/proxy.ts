@@ -37,5 +37,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except static files.
-  matcher: "/((?!_next/static|_next/image|maplibre/|sample\\.json|icon\\.svg|robots\\.txt|sitemap\\.xml|llms\\.txt).*)",
+  matcher: "/((?!_next/static|_next/image|maplibre/|sample\\.json|sample-friend\\.json|icon\\.svg|robots\\.txt|sitemap\\.xml|llms\\.txt).*)",
 };

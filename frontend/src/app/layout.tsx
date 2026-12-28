@@ -11,7 +11,7 @@ const overpass = Overpass({ subsets: ["latin", "latin-ext"], variable: "--font-o
 export const metadata: Metadata = {
   title: `${BRAND}: see your year on a map`,
   description:
-    "Upload your Google Maps Timeline and watch everywhere you've been draw itself on a map. Nothing is stored.",
+    "Upload your Google Maps Timeline and watch everywhere you've been draw itself on a map. Your file isn't stored.",
 };
 
 export const viewport: Viewport = { themeColor: "#0c1430" };

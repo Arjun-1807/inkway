@@ -40,6 +40,17 @@ export function placeName({ city, inside }: Whereabouts): string {
 export const formatDate = (date: Date, locale: string, options: Intl.DateTimeFormatOptions) =>
   date.toLocaleDateString(locale, { timeZone: "UTC", ...options });
 
+/** The dates a map runs over. */
+export function covered({ start, end }: Replay, locale: string): string {
+  const day = (t: number) => formatDate(new Date(t * 1000), locale, { dateStyle: "medium" });
+  return `${day(start)} to ${day(start + end)}`;
+}
+
+/** "Ana", "Ana and Ben", "Ana, Ben and Cy". */
+export function listNames(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 export interface Range {
   label: string;
   from: number;

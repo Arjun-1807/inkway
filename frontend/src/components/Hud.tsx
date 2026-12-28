@@ -4,6 +4,7 @@ import { totalsFor, type Model } from "@/replay/model";
 import { MODES } from "@/replay/modes";
 import { SHOWN_KM, type Frame } from "@/replay/player";
 import { Sign } from "./Sign";
+import { UnitSwitch } from "./UnitSwitch";
 import { useLocale } from "./useLocale";
 import { useUnit } from "./useUnit";
 import styles from "./Hud.module.css";
@@ -15,7 +16,7 @@ export function Hud({ model, frame, clean, onOnly }: {
   onOnly: (mode: number | null) => void;
 }) {
   const locale = useLocale();
-  const [unit, setUnit] = useUnit();
+  const [unit] = useUnit();
   const { stats, date, where, destination, overview, only } = frame;
   const place = destination ?? where;
   const total = distance(totalsFor(stats, only).km, locale, unit);
@@ -48,16 +49,7 @@ export function Hud({ model, frame, clean, onOnly }: {
               {total.value} <span>{total.unit}</span>
             </p>
           )}
-          {!clean && (
-            <div className={styles.units} role="group" aria-label="Distances in">
-              <button aria-pressed={unit === "km"} aria-label="Kilometres" onClick={() => setUnit("km")}>
-                km
-              </button>
-              <button aria-pressed={unit === "mi"} aria-label="Miles" onClick={() => setUnit("mi")}>
-                mi
-              </button>
-            </div>
-          )}
+          {!clean && <UnitSwitch />}
         </div>
         <ModeKey
           model={model}

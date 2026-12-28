@@ -1,4 +1,4 @@
-import { Clock } from "./clock";
+import { soloClock, type Clock } from "./clock";
 import { flightArc, kmBetween, lastAtOrBefore, project, type Point } from "./geo";
 import { FLIGHT, MODES, STILL } from "./modes";
 import type { City, Replay } from "./types";
@@ -55,6 +55,8 @@ export class Model {
   readonly x: Float64Array;
   readonly y: Float64Array;
   readonly mode: Int8Array;
+  /** When each point was reached, in seconds since the replay's start. */
+  readonly times: Float64Array;
   /** Playback second of each point. */
   readonly at: Float64Array;
   /** Whether each point is far from where the person was living at the time. */
@@ -67,7 +69,6 @@ export class Model {
   readonly countries: string[];
 
   private readonly signs = new Map<number, Whereabouts>();
-  private readonly times: Float64Array;
   private readonly tripEnds: number[] = [];
   private readonly tripTotals: Pick<Stats, "km" | "byMode" | "tripsByMode">[] = [];
   private readonly placeTimes: number[];
@@ -78,6 +79,8 @@ export class Model {
     readonly replay: Replay,
     from = 0,
     to = replay.end,
+    /** Two people on one map share a clock. Left out, the pace suits this person alone. */
+    clock?: Clock,
   ) {
     this.from = Math.max(0, from);
     this.to = Math.min(replay.end, to);
@@ -126,7 +129,7 @@ export class Model {
     // Time away plays slower, but less so for someone who is away most of the time.
     const totalDays = this.dayOf(this.to) - this.dayOf(this.from) + 1;
     const awayWeight = 1 + 3 * Math.min(1, (0.25 * totalDays) / Math.max(1, awayDays.size));
-    this.clock = new Clock({
+    this.clock = clock ?? soloClock({
       start: this.from,
       end: this.to,
       flights: this.flights.map((f) => ({ start: this.times[f.from], end: this.times[f.from + 1] })),

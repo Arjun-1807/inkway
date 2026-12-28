@@ -102,32 +102,6 @@
   color: var(--muted);
 }
 
-.units {
-  display: flex;
-  border-radius: 8px;
-  background: var(--raised);
-}
-
-.units button {
-  min-width: 2.4rem;
-  padding: 0.35rem 0.55rem 0.2rem;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.units button:hover {
-  color: var(--text);
-}
-
-.units [aria-pressed="true"],
-.units [aria-pressed="true"]:hover {
-  background: var(--text);
-  color: var(--water);
-}
-
 .total {
   color: var(--text);
   font-size: 1.75rem;
