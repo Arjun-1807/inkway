@@ -49,3 +49,17 @@ it("expires a map in a tab that stayed open", async () => {
   vi.setSystemTime(7 * DAY);
   expect(await page.loadReplay()).toBeNull();
 });
+
+it("keeps a pair apart from your own map, and expires it the same way", async () => {
+  const pair = [{ name: "A", replay }, { name: "B", replay }] as import("./store").Pair;
+  const page = await openPage();
+  await page.saveReplay(replay);
+  await page.savePair(pair);
+  expect(await (await openPage()).loadPair()).toEqual(pair);
+  expect(await page.deletePair()).toBe(true);
+  expect(await (await openPage()).loadPair()).toBeNull();
+  expect(await (await openPage()).loadReplay()).toEqual(replay);
+  await page.savePair(pair);
+  vi.setSystemTime(7 * DAY);
+  expect(await (await openPage()).loadPair()).toBeNull();
+});

@@ -1,23 +1,29 @@
 import type { Replay } from "@/replay/types";
 
 /**
- * The last map is kept in this browser only, so a refresh doesn't mean uploading again.
- * It expires KEEP_DAYS after the upload. A closed site can't run code, so the expired map is
- * deleted the next time the site is opened.
+ * The last map, and the last one made with a friend, are kept in this browser only, so a refresh
+ * doesn't mean uploading again. They expire KEEP_DAYS after the upload. A closed site can't run
+ * code, so an expired map is deleted the next time the site is opened.
  * If storage is blocked (some private windows), it lasts until the tab closes.
  */
 const DB = "inkway";
 const STORE = "replays";
-const KEY = "latest";
 export const KEEP_DAYS = 7;
 
-interface Saved {
-  replay: Replay;
+interface Saved<T> {
+  replay: T;
   /** Epoch milliseconds. */
   savedAt: number;
 }
 
-let current: Saved | null = null;
+export interface Person {
+  /** Empty if they didn't give one. */
+  name: string;
+  replay: Replay;
+}
+
+/** Two people on one map, in the order they were added. */
+export type Pair = [Person, Person];
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -48,31 +54,52 @@ async function run<T>(mode: IDBTransactionMode, action: (s: IDBObjectStore) => I
   }
 }
 
-export async function saveReplay(replay: Replay): Promise<void> {
-  const saved: Saved = { replay, savedAt: Date.now() };
-  current = saved;
-  await run("readwrite", (s) => s.put(saved, KEY));
+/** One saved thing. `usable` turns away anything written by an older version of the site. */
+function shelf<T>(key: string, usable: (value: T) => boolean) {
+  let current: Saved<T> | null = null;
+
+  const save = async (replay: T): Promise<void> => {
+    const saved: Saved<T> = { replay, savedAt: Date.now() };
+    current = saved;
+    await run("readwrite", (s) => s.put(saved, key));
+  };
+
+  /** Whether the browser confirmed it. */
+  const remove = async (): Promise<boolean> => {
+    current = null;
+    // A finished delete gives undefined. Only a failure gives null.
+    return (await run("readwrite", (s) => s.delete(key))) !== null;
+  };
+
+  const load = async (): Promise<T | null> => {
+    current ??= await run<Saved<T> | null>("readonly", (s) => s.get(key));
+    if (!current) return null;
+    // Maps saved before expiry existed have no savedAt. Their age is unknown, so they go too.
+    const fresh = Date.now() - current.savedAt < KEEP_DAYS * 86_400_000;
+    if (fresh && usable(current.replay)) return current.replay;
+    await remove();
+    return null;
+  };
+
+  return { save, load, remove };
 }
 
-export async function loadReplay(): Promise<Replay | null> {
-  current ??= await run<Saved | null>("readonly", (s) => s.get(KEY));
-  if (!current) return null;
-  // Maps saved before expiry existed have no savedAt. Their age is unknown, so they go too.
-  const fresh = Date.now() - current.savedAt < KEEP_DAYS * 86_400_000;
-  if (fresh && current.replay.version === 1) return current.replay;
-  await deleteReplay();
-  return null;
-}
+export const { save: saveReplay, load: loadReplay, remove: deleteReplay } = shelf<Replay>("latest", (r) => r.version === 1);
 
-/** Whether the browser confirmed it. */
-export async function deleteReplay(): Promise<boolean> {
-  current = null;
-  // A finished delete gives undefined. Only a failure gives null.
-  return (await run("readwrite", (s) => s.delete(KEY))) !== null;
-}
+export const { save: savePair, load: loadPair, remove: deletePair } = shelf<Pair>("pair", (people) =>
+  people.every((p) => p.replay.version === 1),
+);
 
-export async function loadSample(): Promise<Replay> {
-  const response = await fetch("/sample.json");
+async function fetchSample(name: string): Promise<Replay> {
+  const response = await fetch(`/${name}.json`);
   if (!response.ok) throw new Error("The sample didn't load.");
   return response.json();
+}
+
+export const loadSample = () => fetchSample("sample");
+
+/** The invented traveller from Lisbon, and an invented friend in Porto. */
+export async function loadSamplePair(): Promise<Pair> {
+  const [a, b] = await Promise.all([loadSample(), fetchSample("sample-friend")]);
+  return [{ name: "Inês", replay: a }, { name: "Tomás", replay: b }];
 }

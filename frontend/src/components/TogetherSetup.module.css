@@ -1,0 +1,205 @@
+.page {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  width: min(100% - 2rem, 34rem);
+  min-height: 100svh;
+  margin-inline: auto;
+  padding-block: 2rem;
+}
+
+.sign {
+  padding: 1.9rem 2rem 1.75rem;
+}
+
+.sign h1 {
+  font-size: clamp(2rem, 1.6rem + 2vw, 2.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.sign p {
+  margin-top: 0.8rem;
+  line-height: 1.4;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.slot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--land);
+}
+
+.over {
+  border-color: var(--person);
+}
+
+.slot label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.slot i {
+  flex: none;
+  width: 1.4rem;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--person);
+}
+
+.slot input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  padding: 0.3rem 0 0.15rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.slot input::placeholder {
+  color: var(--text);
+  opacity: 1;
+}
+
+.slot input:focus::placeholder {
+  opacity: 0.4;
+}
+
+.empty,
+.chosen {
+  grid-row: 2;
+  margin-left: 2.1rem;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chosen {
+  color: var(--text);
+}
+
+.pick {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.pick button {
+  padding: 0.6rem 0.9rem 0.45rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.pick button:hover {
+  background: var(--line);
+}
+
+.draw {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.95rem 1.25rem 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--warning);
+  color: var(--warning-text);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.draw:disabled {
+  background: var(--raised);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.working {
+  padding: 0.6rem 0.25rem;
+  font-weight: 700;
+}
+
+.working p:first-of-type {
+  margin-top: 0.7rem;
+}
+
+.note {
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.road {
+  height: 6px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--warning) 0 28px, transparent 28px 48px);
+  background-size: 48px 100%;
+  animation: drive 0.7s linear infinite;
+}
+
+@keyframes drive {
+  to {
+    background-position-x: -48px;
+  }
+}
+
+.warning {
+  padding: 1.2rem 1.5rem 1.05rem;
+  font-weight: 600;
+}
+
+.notes {
+  display: grid;
+  gap: 0.7rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.3rem;
+  color: var(--text);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 480px) {
+  .slot {
+    grid-template-columns: 1fr;
+  }
+  .pick {
+    grid-row: auto;
+    grid-column: 1;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    margin-top: 0.4rem;
+  }
+}

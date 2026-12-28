@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { useMemo, useRef } from "react";
 import { formatDate, type Range } from "@/lib/format";
-import type { Frame, Player } from "@/replay/player";
+import type { Playback, PlaybackFrame } from "@/replay/playback";
 import { useLocale } from "./useLocale";
 import styles from "./Transport.module.css";
 
+/** The parts of a player that the bar uses, whoever is on the map. */
+type Controls = Pick<Playback, "model" | "duration" | "toggle" | "follow" | "seek">;
+
 export const SPEEDS = [1, 2, 4, 0.5];
 
-export function Transport({ player, frame, speed, portrait, ranges, range, onRange, onSpeed, onPortrait, onClean, onDelete }: {
-  player: Player;
-  frame: Frame;
+export function Transport({ player, frame, speed, portrait, ranges, range, onRange, onSpeed, onPortrait, onClean, onDelete, onNew }: {
+  player: Controls;
+  frame: PlaybackFrame;
   speed: number;
   portrait: boolean;
   ranges: Range[];
@@ -20,6 +23,8 @@ export function Transport({ player, frame, speed, portrait, ranges, range, onRan
   onClean: () => void;
   /** Left out for the sample, which isn't the visitor's to delete. */
   onDelete?: () => void;
+  /** Left out, "New map" goes to the landing page. */
+  onNew?: () => void;
 }) {
   const locale = useLocale();
   const playLabel = frame.playing ? "Pause" : frame.ended ? "Play again" : "Play";
@@ -52,13 +57,13 @@ export function Transport({ player, frame, speed, portrait, ranges, range, onRan
           Hide controls
         </button>
         {onDelete && <button onClick={onDelete}>Delete map</button>}
-        <Link href="/">New map</Link>
+        {onNew ? <button onClick={onNew}>New map</button> : <Link href="/">New map</Link>}
       </div>
     </div>
   );
 }
 
-function Track({ player, frame, locale }: { player: Player; frame: Frame; locale: string }) {
+function Track({ player, frame, locale }: { player: Controls; frame: PlaybackFrame; locale: string }) {
   const track = useRef<HTMLDivElement>(null);
   const { model } = player;
   const months = useMemo(() => monthTicks(player), [player, model]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -115,7 +120,7 @@ function Track({ player, frame, locale }: { player: Player; frame: Frame; locale
 }
 
 /** Month starts along the track, thinned until the labels fit. */
-function monthTicks({ model, duration }: Player): { at: number; date: Date }[] {
+function monthTicks({ model, duration }: Controls): { at: number; date: Date }[] {
   const ticks: { at: number; date: Date }[] = [];
   const first = model.localDate(model.from);
   const last = model.localDate(model.to);

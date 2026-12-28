@@ -51,7 +51,10 @@ Inside `frontend/src/replay`:
 | `camera.ts` | Plans every camera shot before playback starts, so the view depends only on the time. |
 | `trails.ts` | Draws the trails in WebGL. |
 | `model.ts` | Indexes one date range for fast lookup. |
-| `player.ts` | Connects these to the map. It doesn't depend on React. |
+| `playback.ts` | The map and its controls. It doesn't depend on React. |
+| `player.ts` | Plays one person's replay on it. |
+| `duo.ts` | Plays two people's replays on it, on one clock. |
+| `together.ts` | Finds when two people were in the same place. |
 
 `backend/app/schemas.py` defines the replay format. `frontend/src/replay/types.ts` mirrors it, so
 change them together. The same goes for the travel modes in `replay.py` and `modes.ts`.
@@ -80,6 +83,22 @@ Click a row in the map key to show only those routes, and click it again to show
 playing, it shows all of them at once. The km and mi buttons in the key change every distance, and
 the choice is remembered in the browser.
 
+## Two people on one map
+
+`/together` takes a Timeline file from each person. Each file goes through the API on its own, and
+the two maps are only ever compared in the browser. `/together?sample` shows an invented pair.
+
+`together.ts` checks where both people were every five minutes:
+
+- **Together** means within 200 m for at least 20 minutes, or moving along together for 10. Phones
+  can be a street out, so the site says "same place, same time", not that they met.
+- Places they share on eight or more days, such as a home or an office, are counted but not listed.
+- **So close** lists up to three times they came within a kilometre without meeting. Neighbours
+  who do that often aren't listed.
+
+Playback is quick while they're apart and slows down when they're together. The pair is saved like a
+single map: in this browser, for 7 days. There's no GIF of a pair yet.
+
 ## Sharing and deleting
 
 The share icon appears at the top right once the replay has finished. It asks for consent, then
@@ -95,7 +114,8 @@ servers the page can contact. Add any new outside service there, or the browser 
 ## Keep your own export out of git
 
 `.gitignore` covers `Timeline*.json` in the project root and a `private/` folder. Tests and the
-sample use invented data only. `backend/scripts/make_sample.py` regenerates the sample.
+samples use invented data only. `backend/scripts/make_sample.py` regenerates the sample, and
+`make_friend_sample.py` the friend on `/together?sample`.
 
 ## Credits
 

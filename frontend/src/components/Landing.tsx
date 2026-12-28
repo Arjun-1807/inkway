@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createReplay, UploadError, wakeServer } from "@/lib/api";
-import { deleteReplay, KEEP_DAYS, loadReplay, saveReplay } from "@/lib/store";
+import { deleteReplay, KEEP_DAYS, loadPair, loadReplay, saveReplay } from "@/lib/store";
 import { DemoMap } from "./DemoMap";
 import { ExportGuide } from "./ExportGuide";
 import { Footer } from "./Footer";
@@ -28,6 +28,8 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
   useEffect(() => {
     wakeServer();
     void loadReplay().then((saved) => setHasSaved(saved !== null));
+    // Opening it deletes it if it has expired, even if nobody goes back to it.
+    void loadPair();
   }, []);
 
   const upload = useCallback(
@@ -143,6 +145,9 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
             <p className={styles.caption}>
               The map behind this is a made-up year in Lisbon.{" "}
               <Link href="/map?sample">Explore the sample</Link>
+            </p>
+            <p className={styles.caption}>
+              Been places with a friend? <Link href="/together">Put both your maps on one</Link>
             </p>
             {hasSaved && !working && (
               <p className={styles.caption}>

@@ -1,23 +1,26 @@
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { deleteReplay } from "@/lib/store";
+import { useState, type ReactNode } from "react";
 import { Popup } from "./Popup";
 import styles from "./Popup.module.css";
 
-export function DeleteMap({ onClose }: { onClose: () => void }) {
-  const router = useRouter();
+export function DeleteMap({ remove, onDeleted, onClose, children }: {
+  /** Resolves to whether the browser confirmed it. */
+  remove: () => Promise<boolean>;
+  onDeleted: () => void;
+  onClose: () => void;
+  /** What it would take to get the map back. */
+  children: ReactNode;
+}) {
   const [failed, setFailed] = useState(false);
 
-  const remove = async () => {
-    if (await deleteReplay()) router.replace("/");
+  const confirm = async () => {
+    if (await remove()) onDeleted();
     else setFailed(true);
   };
 
   return (
     <Popup title="Delete this map?" onClose={onClose}>
       <p>
-        This removes the map from this browser for good. To see it again, you’d have to upload your Timeline file
-        again. GIFs you’ve already saved or shared aren’t affected.
+        This removes the map from this browser for good. {children}
       </p>
       {failed && (
         <p role="alert">
@@ -27,7 +30,7 @@ export function DeleteMap({ onClose }: { onClose: () => void }) {
       )}
       <div className={styles.actions}>
         <button onClick={onClose}>Keep map</button>
-        <button className={styles.danger} onClick={() => void remove()}>
+        <button className={styles.danger} onClick={() => void confirm()}>
           Delete map
         </button>
       </div>

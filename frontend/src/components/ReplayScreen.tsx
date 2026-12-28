@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ranges } from "@/lib/format";
-import { loadReplay, loadSample } from "@/lib/store";
+import { deleteReplay, loadReplay, loadSample } from "@/lib/store";
 import type { Replay } from "@/replay/types";
 import { DeleteMap } from "./DeleteMap";
 import { Hud } from "./Hud";
@@ -12,6 +12,7 @@ import { ShareMap } from "./ShareMap";
 import { Sign } from "./Sign";
 import { SPEEDS, Transport } from "./Transport";
 import { usePlayer } from "./usePlayer";
+import { useShortcuts } from "./useShortcuts";
 import styles from "./ReplayScreen.module.css";
 
 type Loaded = { state: "loading" } | { state: "missing" } | { state: "ready"; replay: Replay };
@@ -50,6 +51,7 @@ export function ReplayScreen() {
 }
 
 function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
+  const router = useRouter();
   const container = useRef<HTMLDivElement>(null);
   const options = useMemo(() => ranges(replay), [replay]);
   const [range, setRange] = useState(0);
@@ -80,41 +82,11 @@ function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
     setSpeed(next);
   }, [player, speed]);
 
-  useEffect(() => {
-    if (!player || popup) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const target = e.target as HTMLElement;
-      if (target.closest("select, input")) return;
-      switch (e.key) {
-        case " ":
-          // Space on a focused button should press that button.
-          if (target.closest("button, a")) return;
-          e.preventDefault();
-          player.toggle();
-          break;
-        case "ArrowRight":
-        case "ArrowLeft":
-          if (target.closest("[role=slider]")) return;
-          player.seek(player.position + ((e.key === "ArrowRight" ? 1 : -1) * player.duration) / 52);
-          break;
-        case "s":
-          changeSpeed();
-          break;
-        case "h":
-          setClean((v) => !v);
-          break;
-        case "r":
-          setPortrait((v) => !v);
-          break;
-        case "Escape":
-          setClean(false);
-          break;
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [player, changeSpeed, popup]);
+  useShortcuts(popup ? null : player, {
+    onSpeed: changeSpeed,
+    onClean: setClean,
+    onPortrait: useCallback(() => setPortrait((v) => !v), []),
+  });
 
   const open = (name: "share" | "delete") => {
     player?.pause();
@@ -185,7 +157,12 @@ function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
           onClose={() => setPopup(null)}
         />
       )}
-      {popup === "delete" && <DeleteMap onClose={() => setPopup(null)} />}
+      {popup === "delete" && (
+        <DeleteMap remove={deleteReplay} onDeleted={() => router.replace("/")} onClose={() => setPopup(null)}>
+          To see it again, you’d have to upload your Timeline file again. GIFs you’ve already saved or shared aren’t
+          affected.
+        </DeleteMap>
+      )}
     </main>
   );
 }
