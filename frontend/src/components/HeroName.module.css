@@ -57,3 +57,10 @@
     animation: none;
   }
 }
+
+/* A signature on phones, not a headline */
+@media (max-width: 600px) {
+  .name {
+    width: 9.5rem;
+  }
+}

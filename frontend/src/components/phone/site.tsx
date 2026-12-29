@@ -12,6 +12,7 @@ export function Site({ width, top, bottom, drawing }: { width: number; top: numb
   const w = width - left * 2;
   const h = drawing ? 216 : 236;
   const y = bottom - h - 22;
+  const name = (w * 0.45) / HERO.box.width;
   return (
     <g style={{ fontFamily: "var(--font)" }}>
       <Town look="night" />
@@ -23,7 +24,7 @@ export function Site({ width, top, bottom, drawing }: { width: number; top: numb
         </g>
       )}
       <g
-        transform={`translate(${left} ${y - 14 - (HERO.box.height * w) / HERO.box.width}) scale(${w / HERO.box.width}) translate(${-HERO.box.x} ${-HERO.box.y})`}
+        transform={`translate(${left} ${y - 12 - HERO.box.height * name}) scale(${name}) translate(${-HERO.box.x} ${-HERO.box.y})`}
       >
         <path
           d={HERO.strokes.map((s) => s.d).join("")}

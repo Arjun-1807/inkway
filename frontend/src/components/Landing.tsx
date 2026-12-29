@@ -23,6 +23,7 @@ type Status =
 export function Landing({ stars }: { stars: Promise<number | null> }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const [status, setStatus] = useState<Status>({ step: "idle" });
   const [dragging, setDragging] = useState(false);
@@ -101,8 +102,8 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
     <>
       <main>
         <section className={styles.hero}>
-          <DemoMap />
-          <div className={styles.panel}>
+          <DemoMap panel={panel} />
+          <div ref={panel} className={styles.panel}>
             <HeroName />
             {saved && !working && <SavedMap {...saved} onDelete={() => setDeleting(true)} />}
             <Sign className={styles.sign}>
@@ -137,7 +138,8 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
                       Choose Timeline file
                     </button>
                     <p className={styles.small}>
-                      Or drop it anywhere on this page. <a href="#export">Where do I get the file?</a>
+                      <span>Or drop it anywhere on this page. </span>
+                      <a href="#export">Where do I get the file?</a>
                     </p>
                   </>
                 )}
