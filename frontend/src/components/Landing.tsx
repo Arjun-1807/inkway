@@ -13,6 +13,7 @@ import { Footer } from "./Footer";
 import { SavedMap, WithFriends } from "./HeroActions";
 import { HeroName } from "./HeroName";
 import { Sign } from "./Sign";
+import type { PlatformId } from "./phone/script";
 import styles from "./Landing.module.css";
 
 type Status =
@@ -20,7 +21,11 @@ type Status =
   | { step: "reading" | "drawing"; slow: boolean }
   | { step: "failed"; message: string };
 
-export function Landing({ stars }: { stars: Promise<number | null> }) {
+export function Landing({ stars, phone }: {
+  stars: Promise<number | null>;
+  /** The visitor's own, if they're on one. */
+  phone: PlatformId;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -169,7 +174,7 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
             Google keeps your Timeline on your phone, so that’s where you export it. Timeline has to have been
             switched on; it can’t show days it didn’t record.
           </p>
-          <ExportGuide />
+          <ExportGuide phone={phone} />
           <p className={styles.note}>
             Have an old Google Takeout? Select all the monthly files in Semantic Location History at once.
           </p>
