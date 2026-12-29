@@ -6,6 +6,7 @@ import { KEEP_DAYS, loadReplay, savePair, type Pair, type Person } from "@/lib/s
 import { PEOPLE_COLORS } from "@/replay/group";
 import { align } from "@/replay/together";
 import type { Replay } from "@/replay/types";
+import { HomeLink } from "./HomeLink";
 import { Sign } from "./Sign";
 import { ignoreDrops, Slot, Working, type Choice } from "./Slot";
 import { useLocale } from "./useLocale";
@@ -84,6 +85,7 @@ export function TogetherSetup({ onReady }: { onReady: (pair: Pair) => void }) {
   const working = status.step === "working";
   return (
     <main className={styles.page}>
+      <HomeLink />
       <Sign className={styles.sign}>
         <h1>Two people, one map</h1>
         <p>Add a Timeline file from each of you. Wherever you were in the same place at the same time turns gold.</p>

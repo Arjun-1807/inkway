@@ -7,6 +7,7 @@ import { ranges } from "@/lib/format";
 import { deleteReplay, loadReplay, loadSample } from "@/lib/store";
 import type { Replay } from "@/replay/types";
 import { DeleteMap } from "./DeleteMap";
+import { HomeLink } from "./HomeLink";
 import { Hud } from "./Hud";
 import { ShareMap } from "./ShareMap";
 import { Sign } from "./Sign";
@@ -33,10 +34,11 @@ export function ReplayScreen() {
     };
   }, [sample]);
 
-  if (loaded.state === "loading") return <main className={styles.screen} />;
+  if (loaded.state === "loading") return <LoadingScreen />;
   if (loaded.state === "missing") {
     return (
       <main className={`${styles.screen} ${styles.center}`}>
+        <HomeLink onMap />
         <Sign className={styles.message}>
           <h1>No map here yet</h1>
           <p>Maps are kept only in the browser that made them. Upload your Timeline file to draw one.</p>
@@ -48,6 +50,17 @@ export function ReplayScreen() {
     );
   }
   return <Stage replay={loaded.replay} sample={sample} />;
+}
+
+/** An empty map, with a way out if it never fills. */
+export function LoadingScreen() {
+  return (
+    <main className={styles.screen}>
+      <div className={styles.stage}>
+        <HomeLink onMap />
+      </div>
+    </main>
+  );
 }
 
 function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
@@ -97,6 +110,7 @@ function Stage({ replay, sample }: { replay: Replay; sample: boolean }) {
     <main className={styles.screen}>
       <div className={`${styles.stage} ${portrait ? styles.portrait : ""}`}>
         <div ref={container} className={styles.map} />
+        {!clean && <HomeLink onMap />}
         {error && (
           <div className={styles.center}>
             <Sign tone="warning" className={styles.message} role="alert">

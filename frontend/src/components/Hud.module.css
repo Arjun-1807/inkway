@@ -201,12 +201,13 @@
   .place {
     padding: 0.85rem 1.2rem 0.7rem;
   }
-  .place .city {
-    font-size: 1.5rem;
-  }
-  /* Clear of the share button */
+  /* Clear of the home and share buttons */
+  .place,
   .summary {
     max-width: calc(100cqw - 5.25rem);
+  }
+  .place .city {
+    font-size: 1.5rem;
   }
   .date {
     font-size: 1.875rem;

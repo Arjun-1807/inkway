@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createReplay, UploadError, wakeServer } from "@/lib/api";
-import { covered, formatDate, listNames } from "@/lib/format";
+import { covered, listNames, localDay } from "@/lib/format";
 import {
   closeRoom, createRoom, joinRoom, linkHash, MAX_PEOPLE, parseLink, recallAll, removePerson, type RoomLink,
 } from "@/lib/rooms";
@@ -12,6 +12,7 @@ import { PEOPLE_COLORS } from "@/replay/group";
 import { align } from "@/replay/together";
 import type { Replay } from "@/replay/types";
 import { GroupStage } from "./GroupStage";
+import { HomeLink } from "./HomeLink";
 import { Popup } from "./Popup";
 import { Sign } from "./Sign";
 import { ignoreDrops, Slot, Working, type Choice } from "./Slot";
@@ -28,11 +29,20 @@ const onHash = (notify: () => void) => {
   return () => window.removeEventListener("hashchange", notify);
 };
 
+function Page({ children }: { children?: ReactNode }) {
+  return (
+    <main className={setup.page}>
+      <HomeLink />
+      {children}
+    </main>
+  );
+}
+
 export function RoomScreen() {
   // The server never sees this part of the address, so it can't render the room.
   const hash = useSyncExternalStore(onHash, () => window.location.hash, () => null);
   const link = useMemo(() => parseLink(hash ?? ""), [hash]);
-  if (hash === null) return <main className={setup.page} />;
+  if (hash === null) return <Page />;
   return link ? <Room key={hash} link={link} /> : <Entrance broken={hash.length > 1} />;
 }
 
@@ -62,7 +72,7 @@ function Entrance({ broken }: { broken: boolean }) {
   };
 
   return (
-    <main className={setup.page}>
+    <Page>
       <Sign className={setup.sign}>
         <h1>Where were we together?</h1>
         <p>
@@ -96,7 +106,7 @@ function Entrance({ broken }: { broken: boolean }) {
             {rooms.map((r) => (
               <li key={r.id}>
                 <a href={linkHash(r)}>
-                  {r.owner ? "A room you made" : "A room you joined"}, open until {until(r.expires, locale)}
+                  {r.owner ? "A room you made" : "A room you joined"}, open until {localDay(r.expires, locale)}
                 </a>
               </li>
             ))}
@@ -114,7 +124,7 @@ function Entrance({ broken }: { broken: boolean }) {
           <Link href="/">Just my map</Link>
         </p>
       </div>
-    </main>
+    </Page>
   );
 }
 
@@ -147,7 +157,7 @@ function Room({ link }: { link: RoomLink }) {
   }
   if (room.gone) {
     return (
-      <main className={setup.page}>
+      <Page>
         <Sign className={setup.sign}>
           <h1>This room is closed</h1>
           <p>{room.gone} The maps in it have been deleted.</p>
@@ -155,12 +165,12 @@ function Room({ link }: { link: RoomLink }) {
         <a className={styles.button} href="/room">
           Make a new room
         </a>
-      </main>
+      </Page>
     );
   }
   if (!members) {
     return (
-      <main className={setup.page}>
+      <Page>
         {room.problem ? (
           <Sign tone="warning" className={setup.warning} role="alert">
             <p>{room.problem}</p>
@@ -168,18 +178,18 @@ function Room({ link }: { link: RoomLink }) {
         ) : (
           <Opening />
         )}
-      </main>
+      </Page>
     );
   }
 
   // Joining with the wrong key would lock a map that nobody else could open.
   if (members.length && !people.length) {
     return (
-      <main className={setup.page}>
+      <Page>
         <Sign tone="warning" className={setup.warning} role="alert">
           <p>This link is damaged, so it can’t open the maps in this room. Ask for it again, and copy all of it.</p>
         </Sign>
-      </main>
+      </Page>
     );
   }
 
@@ -187,7 +197,7 @@ function Room({ link }: { link: RoomLink }) {
   const guest = !me && !mine?.owner && people.length > 0;
   const full = members.length >= MAX_PEOPLE;
   return (
-    <main className={setup.page}>
+    <Page>
       <Sign className={setup.sign}>
         {guest ? (
           <>
@@ -267,7 +277,7 @@ function Room({ link }: { link: RoomLink }) {
         <p>
           Anyone with this link can see every map in the room, including where people live, so only send it to friends.
           Maps are encrypted before they’re stored, and the server can’t open them. Everything is deleted on{" "}
-          {until(room.expires, locale)}.
+          {localDay(room.expires, locale)}.
         </p>
         <p className={setup.links}>
           <Link href="/#export">Where do I get the file?</Link>
@@ -302,17 +312,12 @@ function Room({ link }: { link: RoomLink }) {
           The map is deleted from the room. Anyone looking at it right now can see it until they leave the page.
         </Confirm>
       )}
-    </main>
+    </Page>
   );
 }
 
 /** Maps that couldn't be opened aren't played, so they don't use up a colour. */
 const colorOf = (members: RoomMember[], i: number) => members.slice(0, i).filter((m) => m.person).length;
-
-const until = (expires: number, locale: string) => {
-  const local = new Date(expires * 1000);
-  return formatDate(local, locale, { timeZone: undefined, day: "numeric", month: "long" });
-};
 
 function Opening() {
   const [slow, setSlow] = useState(false);
@@ -431,7 +436,7 @@ function Confirm({ title, action, run, onDone, onClose, children }: {
   run: () => Promise<void>;
   onDone: () => Promise<void>;
   onClose: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

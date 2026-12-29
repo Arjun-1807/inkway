@@ -6,6 +6,7 @@ import type { PlaybackOptions } from "@/replay/playback";
 import { align } from "@/replay/together";
 import { DeleteMap } from "./DeleteMap";
 import { GroupHud } from "./GroupHud";
+import { HomeLink } from "./HomeLink";
 import { Sign } from "./Sign";
 import { SPEEDS, Transport } from "./Transport";
 import { usePlayback } from "./usePlayer";
@@ -66,6 +67,7 @@ export function GroupStage({ people, names, title, deletable = false, newLabel, 
     <main className={styles.screen}>
       <div className={`${styles.stage} ${portrait ? styles.portrait : ""}`}>
         <div ref={container} className={styles.map} />
+        {!clean && <HomeLink onMap />}
         {error && (
           <div className={styles.center}>
             <Sign tone="warning" className={styles.message} role="alert">

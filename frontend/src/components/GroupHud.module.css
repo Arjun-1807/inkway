@@ -235,8 +235,8 @@
   }
   .sign {
     width: auto;
-    /* Clear of the map credit */
-    max-width: calc(100cqw - 4.5rem);
+    /* Clear of the home button */
+    max-width: calc(100cqw - 5.25rem);
     padding: 0.85rem 1.2rem 0.7rem;
   }
   .city {
@@ -267,7 +267,7 @@
   }
   /* Leave the gold on the map in view: GroupStage.tsx fits it below this */
   .ending {
-    max-width: calc(100cqw - 4.5rem);
+    max-width: calc(100cqw - 5.25rem);
     max-height: 42svh;
   }
 }
