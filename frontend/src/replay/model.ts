@@ -280,7 +280,8 @@ export class Model {
   headAt(seconds: number): Point & { mode: number } {
     const i = Math.max(0, Math.min(this.count - 1, lastAtOrBefore(this.at, seconds)));
     const next = i + 1;
-    if (next >= this.count || this.mode[next] === STILL) {
+    // Before the first point there's nothing to come from, so wait there.
+    if (seconds < this.at[0] || next >= this.count || this.mode[next] === STILL) {
       return { x: this.x[i], y: this.y[i], mode: STILL };
     }
     const f = (seconds - this.at[i]) / Math.max(1e-9, this.at[next] - this.at[i]);
