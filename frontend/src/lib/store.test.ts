@@ -25,6 +25,17 @@ it("keeps a map for a week, however often it's opened", async () => {
   expect(await (await openPage()).loadReplay()).toBeNull();
 });
 
+it("says when a map will expire", async () => {
+  vi.setSystemTime(2 * DAY);
+  await (await openPage()).saveReplay(replay);
+  vi.setSystemTime(5 * DAY);
+  const page = await openPage();
+  await page.loadReplay();
+  expect(page.replayExpiry()).toBe(9 * DAY);
+  await page.deleteReplay();
+  expect(page.replayExpiry()).toBeNull();
+});
+
 it("deletes an expired map instead of just hiding it", async () => {
   await (await openPage()).saveReplay(replay);
   vi.setSystemTime(7 * DAY);

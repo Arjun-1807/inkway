@@ -97,17 +97,8 @@
   font-size: 0.9375rem;
 }
 
-.caption a,
-.textButton {
+.caption a {
   color: var(--text);
-}
-
-.textButton {
-  padding: 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 .drop {
