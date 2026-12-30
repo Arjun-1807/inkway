@@ -1,0 +1,61 @@
+.home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.1rem 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 1.375rem;
+  background: var(--raised);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.home:hover {
+  border-color: var(--muted);
+  background: var(--line);
+}
+
+.home:active {
+  transform: scale(0.96);
+}
+
+.home svg {
+  flex: none;
+  width: 1.4rem;
+  transition: transform 0.2s;
+}
+
+.home:hover svg {
+  transform: translateY(-2px);
+}
+
+/* Below the map credit, which has to stay readable */
+.onMap {
+  position: absolute;
+  top: 3rem;
+  right: 1.5rem;
+  z-index: 3;
+  background: rgb(12 20 48 / 0.82);
+}
+
+@container stage (max-width: 700px) {
+  .onMap {
+    right: 0.85rem;
+    width: 2.75rem;
+    padding: 0;
+  }
+  /* Out of sight, but still read out */
+  .onMap span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

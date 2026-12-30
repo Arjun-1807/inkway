@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createReplay, UploadError, wakeServer } from "@/lib/api";
-import { deleteReplay, KEEP_DAYS, loadPair, loadReplay, saveReplay } from "@/lib/store";
+import { deleteReplay, KEEP_DAYS, loadPair, loadReplay, replayExpiry, saveReplay } from "@/lib/store";
+import type { Replay } from "@/replay/types";
+import { DeleteMap } from "./DeleteMap";
 import { DemoMap } from "./DemoMap";
 import { ExportGuide } from "./ExportGuide";
 import { Footer } from "./Footer";
+import { SavedMap, WithFriends } from "./HeroActions";
 import { HeroName } from "./HeroName";
 import { Sign } from "./Sign";
+import type { PlatformId } from "./phone/script";
 import styles from "./Landing.module.css";
 
 type Status =
@@ -17,19 +21,26 @@ type Status =
   | { step: "reading" | "drawing"; slow: boolean }
   | { step: "failed"; message: string };
 
-export function Landing({ stars }: { stars: Promise<number | null> }) {
+export function Landing({ stars, phone }: {
+  stars: Promise<number | null>;
+  /** The visitor's own, if they're on one. */
+  phone: PlatformId;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const [status, setStatus] = useState<Status>({ step: "idle" });
   const [dragging, setDragging] = useState(false);
-  const [hasSaved, setHasSaved] = useState(false);
+  const [saved, setSaved] = useState<{ replay: Replay; expires: number } | null>(null);
+  const [hasPair, setHasPair] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     wakeServer();
-    void loadReplay().then((saved) => setHasSaved(saved !== null));
+    void loadReplay().then((replay) => setSaved(replay && { replay, expires: replayExpiry()! }));
     // Opening it deletes it if it has expired, even if nobody goes back to it.
-    void loadPair();
+    void loadPair().then((pair) => setHasPair(pair !== null));
   }, []);
 
   const upload = useCallback(
@@ -96,9 +107,10 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
     <>
       <main>
         <section className={styles.hero}>
-          <DemoMap />
-          <div className={styles.panel}>
+          <DemoMap panel={panel} />
+          <div ref={panel} className={styles.panel}>
             <HeroName />
+            {saved && !working && <SavedMap {...saved} onDelete={() => setDeleting(true)} />}
             <Sign className={styles.sign}>
               <h1>See your year on a map</h1>
               <p>Upload your Google Maps Timeline and watch everywhere you’ve been draw itself.</p>
@@ -131,7 +143,8 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
                       Choose Timeline file
                     </button>
                     <p className={styles.small}>
-                      Or drop it anywhere on this page. <a href="#export">Where do I get the file?</a>
+                      <span>Or drop it anywhere on this page. </span>
+                      <a href="#export">Where do I get the file?</a>
                     </p>
                   </>
                 )}
@@ -142,25 +155,11 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
                 <p>{status.message}</p>
               </Sign>
             )}
+            <WithFriends hasPair={hasPair} />
             <p className={styles.caption}>
               The map behind this is a made-up year in Lisbon.{" "}
               <Link href="/map?sample">Explore the sample</Link>
             </p>
-            <p className={styles.caption}>
-              Been places with friends? <Link href="/room">Make a room</Link> and share the link, or{" "}
-              <Link href="/together">add two files yourself</Link>
-            </p>
-            {hasSaved && !working && (
-              <p className={styles.caption}>
-                Your last map is saved in this browser for {KEEP_DAYS} days after upload. <Link href="/map">Open it</Link> or{" "}
-                <button
-                  className={styles.textButton}
-                  onClick={() => void deleteReplay().then(() => setHasSaved(false))}
-                >
-                  delete it
-                </button>
-              </p>
-            )}
           </div>
           {dragging && (
             <div className={styles.drop}>
@@ -175,7 +174,7 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
             Google keeps your Timeline on your phone, so that’s where you export it. Timeline has to have been
             switched on; it can’t show days it didn’t record.
           </p>
-          <ExportGuide />
+          <ExportGuide phone={phone} />
           <p className={styles.note}>
             Have an old Google Takeout? Select all the monthly files in Semantic Location History at once.
           </p>
@@ -208,6 +207,18 @@ export function Landing({ stars }: { stars: Promise<number | null> }) {
         </section>
       </main>
       <Footer stars={stars} />
+      {deleting && (
+        <DeleteMap
+          remove={deleteReplay}
+          onDeleted={() => {
+            setSaved(null);
+            setDeleting(false);
+          }}
+          onClose={() => setDeleting(false)}
+        >
+          To see it again, you’d have to upload your Timeline file again.
+        </DeleteMap>
+      )}
     </>
   );
 }

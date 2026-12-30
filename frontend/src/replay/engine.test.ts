@@ -94,6 +94,15 @@ describe("model", () => {
     expect(routes.cities.map((c) => c.name)).toContain("Lisbon");
   });
 
+  it("waits at the first point until it's reached", () => {
+    // The sample opens with a night at home, then sets off by metro. Flying off is the other way to start.
+    const flying = { ...sample, points: sample.points.map((p, i) => (i === 1 ? [p[0], 41.15, -8.61, FLIGHT] : p)) } as Replay;
+    for (const m of [model, new Model(flying)]) {
+      expect(m.at[0]).toBeGreaterThan(0);
+      for (const s of [0, m.at[0] / 2]) expect(m.headAt(s)).toEqual({ x: m.x[0], y: m.y[0], mode: STILL });
+    }
+  });
+
   it("copes with a single point", () => {
     const one = new Model({ ...sample, end: 10, points: [[0, 1, 2, STILL]], trips: [], stays: [] });
     expect(one.headAt(1).mode).toBe(STILL);

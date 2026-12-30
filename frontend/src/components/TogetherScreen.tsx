@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { loadPair, loadSamplePair, type Pair } from "@/lib/store";
 import { GroupStage } from "./GroupStage";
+import { LoadingScreen } from "./ReplayScreen";
 import { FALLBACK_NAMES, TogetherSetup } from "./TogetherSetup";
-import styles from "./ReplayScreen.module.css";
 
 type Loaded = { state: "loading" } | { state: "setup" } | { state: "ready"; pair: Pair };
 
@@ -26,7 +26,7 @@ export function TogetherScreen() {
     };
   }, [sample]);
 
-  if (loaded.state === "loading") return <main className={styles.screen} />;
+  if (loaded.state === "loading") return <LoadingScreen />;
   if (loaded.state === "setup") return <TogetherSetup onReady={(pair) => setLoaded({ state: "ready", pair })} />;
   const [a, b] = loaded.pair;
   return (

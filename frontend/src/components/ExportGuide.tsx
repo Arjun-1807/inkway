@@ -2,13 +2,16 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Phone } from "./phone/Phone";
-import { guide, PLATFORMS, START } from "./phone/script";
+import { guide, PLATFORMS, START, type PlatformId } from "./phone/script";
 import { useReducedMotion } from "./useLocale";
 import styles from "./ExportGuide.module.css";
 
 /** How to export a Timeline, with a phone doing each step alongside. */
-export function ExportGuide() {
-  const [state, dispatch] = useReducer(guide, START);
+export function ExportGuide({ phone }: {
+  /** Whose steps to show first. */
+  phone: PlatformId;
+}) {
+  const [state, dispatch] = useReducer(guide, { ...START, platform: phone });
   const [visible, setVisible] = useState(false);
   const tabs = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);

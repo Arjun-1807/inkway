@@ -64,10 +64,10 @@
   text-decoration: none;
 }
 
-/* Below the map credit, which has to stay readable */
+/* Below the home button */
 .share {
   position: absolute;
-  top: 3rem;
+  top: 6.4rem;
   right: 1.5rem;
   z-index: 3;
   display: grid;

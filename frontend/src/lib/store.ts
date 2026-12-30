@@ -9,6 +9,7 @@ import type { Replay } from "@/replay/types";
 const DB = "inkway";
 const STORE = "replays";
 export const KEEP_DAYS = 7;
+const KEEP_MS = KEEP_DAYS * 86_400_000;
 
 interface Saved<T> {
   replay: T;
@@ -75,16 +76,22 @@ function shelf<T>(key: string, usable: (value: T) => boolean) {
     current ??= await run<Saved<T> | null>("readonly", (s) => s.get(key));
     if (!current) return null;
     // Maps saved before expiry existed have no savedAt. Their age is unknown, so they go too.
-    const fresh = Date.now() - current.savedAt < KEEP_DAYS * 86_400_000;
+    const fresh = Date.now() - current.savedAt < KEEP_MS;
     if (fresh && usable(current.replay)) return current.replay;
     await remove();
     return null;
   };
 
-  return { save, load, remove };
+  /** When it will expire, in epoch milliseconds. Null until it's loaded, or if there's nothing. */
+  const expiry = () => current && current.savedAt + KEEP_MS;
+
+  return { save, load, remove, expiry };
 }
 
-export const { save: saveReplay, load: loadReplay, remove: deleteReplay } = shelf<Replay>("latest", (r) => r.version === 1);
+export const { save: saveReplay, load: loadReplay, remove: deleteReplay, expiry: replayExpiry } = shelf<Replay>(
+  "latest",
+  (r) => r.version === 1,
+);
 
 export const { save: savePair, load: loadPair, remove: deletePair } = shelf<Pair>("pair", (people) =>
   people.every((p) => p.replay.version === 1),

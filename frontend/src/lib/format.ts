@@ -40,6 +40,10 @@ export function placeName({ city, inside }: Whereabouts): string {
 export const formatDate = (date: Date, locale: string, options: Intl.DateTimeFormatOptions) =>
   date.toLocaleDateString(locale, { timeZone: "UTC", ...options });
 
+/** "6 January", for something that happens where the visitor is. */
+export const localDay = (seconds: number, locale: string) =>
+  formatDate(new Date(seconds * 1000), locale, { timeZone: undefined, day: "numeric", month: "long" });
+
 /** The dates a map runs over. */
 export function covered({ start, end }: Replay, locale: string): string {
   const day = (t: number) => formatDate(new Date(t * 1000), locale, { dateStyle: "medium" });
