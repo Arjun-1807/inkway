@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Overpass } from "next/font/google";
 import { connection } from "next/server";
+import { Insights } from "@/components/Insights";
 import { BRAND } from "@/lib/brand";
 import { siteUrl } from "@/lib/site";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -26,7 +27,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection();
   return (
     <html lang="en" data-scroll-behavior="smooth" className={overpass.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Insights />
+      </body>
     </html>
   );
 }

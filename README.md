@@ -71,6 +71,10 @@ changing it.
 `robots.txt`, `sitemap.xml` and `llms.txt` use the production address that Vercel provides. On another
 host, set `SITE_URL`, for example `https://example.com`.
 
+To see visitor counts and load timings, turn on Web Analytics and Speed Insights in the Vercel
+project, then redeploy. `frontend/src/lib/insights.ts` cuts the part after the `#` off every address
+sent, so room keys stay in the browser.
+
 Then set `INKWAY_CORS_ORIGINS` on the API to the address of the site, and `INKWAY_REDIS_URL` to a
 Redis database if you want rooms. The other settings are in
 `backend/.env.example`.
