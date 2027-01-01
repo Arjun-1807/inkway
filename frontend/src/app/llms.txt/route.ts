@@ -48,6 +48,7 @@ The monthly files in Semantic Location History from an old Google Takeout also w
 - Two people's files are uploaded separately, and only compared in the browser
 - The finished map is kept only in the visitor's browser, unless they add it to a room. It expires after ${KEEP_DAYS} days, is deleted the next time the site is opened, and can be deleted at any time
 - Maps in a room are encrypted in the browser and stored for up to 7 days. The key is only in the room's link: the server can't read them, and anyone with the link can
+- Vercel counts page views and measures how fast pages load, without cookies. It's sent page addresses, minus anything after the #, and never anything from a Timeline
 - Map tiles come from OpenFreeMap, which can tell which areas are being looked at, but not whose trips they are
 
 ## Source

@@ -13,6 +13,8 @@
     "prebuild": "node scripts/copy-map-worker.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "gifenc": "^1.0.3",
     "maplibre-gl": "^6.23.1",
     "next": "^16.5.3",
